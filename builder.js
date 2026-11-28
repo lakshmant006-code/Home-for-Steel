@@ -27,6 +27,7 @@
 
   /* ---------- markup ---------- */
   root.innerHTML =
+    '<div class="bm-steps" role="tablist" aria-label="Plan view"><button type="button" role="tab" class="on" id="bmV2" aria-selected="true"><b>1</b>Arrange in 2D</button><button type="button" role="tab" id="bmView" aria-selected="false" disabled><b>2</b>Show in 3D</button></div>' +
     '<div class="bm-pal" id="bmPal" role="group" aria-label="Rooms you can add">' + TYPES.map(function (t) {
       var sw = Math.max(10, Math.min(44, t.w * 2.8)), sh = Math.max(10, Math.min(30, t.d * 2.8));
       return '<button type="button" class="bm-t" data-k="' + t.k + '" aria-label="Add ' + t.n + '"><span class="bm-sw"><i style="width:' + sw + 'px;height:' + sh + 'px;background:' + t.c + '"></i></span><b>' + t.n + '</b><small>' + t.w + ' × ' + t.d + ' ft</small></button>';
@@ -41,11 +42,11 @@
     '<label>Depth <input id="bmD" type="number" min="' + MIN + '" max="' + MAX + '" step="0.5" disabled> ft</label>' +
     '<button type="button" class="skb" id="bmRot" disabled>Rotate</button><button type="button" class="skb" id="bmDel" disabled>Remove</button></div>' +
     '<div class="bm-foot"><span class="bm-tot" id="bmTot">No rooms yet</span><span class="bm-msg" id="bmMsg" role="status"></span>' +
-    '<span class="bm-act"><button type="button" class="skb" id="bmView" aria-pressed="false">View in 3D</button><button type="button" class="skb" id="bmClear" disabled>Clear</button><button type="button" class="btn" id="bmReq" disabled>Request this plan</button></span></div>';
+    '<span class="bm-act"><button type="button" class="skb" id="bmClear" disabled>Clear</button><button type="button" class="btn" id="bmReq" disabled>Request this plan</button></span></div>';
 
   function $(s) { return root.querySelector(s); }
   var svg = $('#bmSvg'), layer = $('#bmRooms'), stage = $('#bmStage'), pal = $('#bmPal'), empty = $('#bmEmpty'),
-    inW = $('#bmW'), inD = $('#bmD'), btnRot = $('#bmRot'), btnDel = $('#bmDel'), btnClr = $('#bmClear'), btnReq = $('#bmReq'), selName = $('#bmSelName'), tot = $('#bmTot'), msgEl = $('#bmMsg'), s3 = $('#bm3'), btnView = $('#bmView');
+    inW = $('#bmW'), inD = $('#bmD'), btnRot = $('#bmRot'), btnDel = $('#bmDel'), btnClr = $('#bmClear'), btnReq = $('#bmReq'), selName = $('#bmSelName'), tot = $('#bmTot'), msgEl = $('#bmMsg'), s3 = $('#bm3'), btnView = $('#bmView'), btn2d = $('#bmV2');
 
   function msg(t) { msgEl.textContent = t; clearTimeout(msgT); msgT = setTimeout(function () { msgEl.textContent = ''; }, 3600); }
   function pt(e) { var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; var m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; }
@@ -174,7 +175,7 @@
     s3.innerHTML = out;
   }
   function set3(on) {
-    if (on === V.on) return; V.on = on; btnView.textContent = on ? 'Back to plan' : 'View in 3D'; btnView.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (on === V.on) return; V.on = on; btnView.classList.toggle('on', on); btn2d.classList.toggle('on', !on); btnView.setAttribute('aria-selected', on ? 'true' : 'false'); btn2d.setAttribute('aria-selected', on ? 'false' : 'true');
     stage.classList.toggle('is3', on);
     if (on) { select(null); s3.removeAttribute('hidden'); V.pitch = 90; V.yaw = 0; empty.hidden = true; draw3(); }
     else { empty.hidden = rooms.length > 0; }
@@ -182,7 +183,7 @@
     if (G && !RM) { G.killTweensOf(V); G.to(V, { pitch: to.pitch, yaw: to.yaw, duration: 1.1, ease: 'power3.inOut', onUpdate: draw3, onComplete: function () { if (!on) s3.setAttribute('hidden', ''); else draw3(); } }); }
     else { V.pitch = to.pitch; V.yaw = to.yaw; if (!on) s3.setAttribute('hidden', ''); else draw3(); }
   }
-  btnView.addEventListener('click', function () { set3(!stage.classList.contains('is3')); });
+  btnView.addEventListener('click', function () { set3(true); }); btn2d.addEventListener('click', function () { set3(false); });
   var turn = null;
   s3.addEventListener('pointerdown', function (e) { turn = { x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch }; G && G.killTweensOf(V); try { s3.setPointerCapture(e.pointerId); } catch (x) {} });
   s3.addEventListener('pointermove', function (e) { if (!turn) return; V.yaw = turn.yaw + (e.clientX - turn.x) * .008; V.pitch = Math.max(30, Math.min(80, turn.pitch - (e.clientY - turn.y) * .3)); draw3(); });
@@ -218,7 +219,7 @@
   function totals() {
     var area = Math.round(rooms.reduce(function (s, r) { return s + r.w * r.d; }, 0));
     tot.textContent = rooms.length ? rooms.length + (rooms.length > 1 ? ' rooms' : ' room') + ' · ' + area.toLocaleString() + ' sq ft' : 'No rooms yet';
-    empty.hidden = rooms.length > 0 || V.on; sched3(); btnClr.disabled = !rooms.length; btnReq.disabled = !rooms.length;
+    empty.hidden = rooms.length > 0 || V.on; btnView.disabled = !rooms.length; if (!rooms.length && V.on) set3(false); sched3(); btnClr.disabled = !rooms.length; btnReq.disabled = !rooms.length;
   }
   function select(id) {
     sel = id;
@@ -238,6 +239,7 @@
   /* ---------- add, move, resize, remove ---------- */
   function addType(k, at) {
     var t = typeOf(k); if (!t) return null;
+    if (V.on) set3(false);
     var spot;
     if (at) { var c = { x: at.x - t.w / 2, y: at.y - t.d / 2, w: t.w, d: t.d }, s = snapPos(c, 0); c.x = s.x; c.y = s.y; spot = free(c, 0) ? c : findSpot(t.w, t.d, at, 0); }
     else spot = findSpot(t.w, t.d, null, 0);

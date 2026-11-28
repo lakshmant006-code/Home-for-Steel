@@ -74,3 +74,12 @@ html .hero h1{margin:0;max-width:11ch;text-align:left;font-size:clamp(2.2rem,4.2
 .bm-3[hidden]{display:none}.bm-3:active{cursor:grabbing}
 .bm-stage.is3 #bmSvg{visibility:hidden}.bm-stage.is3 .bm-hit{pointer-events:none}
 .bm-stage.is3{background-image:none}
+
+/* two steps: arrange the rooms in 2D, then show them in 3D */
+.bm-steps{display:flex;gap:0;border:1px solid var(--rule-strong,rgba(30,34,40,.28));background:#fff;width:max-content;max-width:100%}
+.bm-steps button{display:flex;align-items:center;gap:9px;min-height:42px;padding:0 18px;border:0;border-radius:0;background:#fff;color:var(--ink,#0B2233);font:600 .875rem/1 var(--font-text,Inter,sans-serif);cursor:pointer;transition:background .25s,color .25s}
+.bm-steps button+button{border-left:1px solid var(--rule-strong,rgba(30,34,40,.28))}
+.bm-steps b{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid currentColor;font:600 .7rem/1 var(--font-mono,monospace)}
+.bm-steps button.on{background:#0B0C0E;color:#fff}
+.bm-steps button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:1000px){.bm-steps{width:100%}.bm-steps button{flex:1;justify-content:center;padding:0 10px}}
