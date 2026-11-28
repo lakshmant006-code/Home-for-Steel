@@ -475,7 +475,7 @@
   }
 
   /* ---------- add, move, resize, remove ---------- */
-  function addType(k, at) {
+  function addType(k, at, nofly) {
     if (compOf(k)) return addComp(k, at);
     var t = typeOf(k); if (!t) return null;
     if (V.on) set3(false);
@@ -486,9 +486,9 @@
     if (!spot) { msg('No space left on the canvas. Remove or shrink a room first.'); return null; }
     var r = { id: nextId++, k: k, n: uniqueName(t), c: t.c, x: spot.x, y: spot.y, w: t.w, d: t.d };
     rooms.push(r); mk(r);
-    if (from && G && !RM) { els[r.id].v.x = from.x; els[r.id].v.y = from.y; glide(r); } else paint(r);
+    if (from && !nofly && G && !RM) { els[r.id].v.x = from.x; els[r.id].v.y = from.y; glide(r); } else paint(r);
     select(r.id); totals();
-    if (G && !RM) { G.from(els[r.id].g, { opacity: 0, duration: .3, ease: 'power2.out' }); setTimeout(function () { stick(r); }, from ? 320 : 120); }
+    if (G && !RM) { G.from(els[r.id].g, { opacity: 0, duration: .3, ease: 'power2.out' }); setTimeout(function () { stick(r); }, from && !nofly ? 320 : 120); }
     return r;
   }
   function removeRoom(id) {
@@ -608,25 +608,45 @@
     pd = { k: t.getAttribute('data-k'), x: e.clientX, y: e.clientY, moved: false, ghost: null };
     document.addEventListener('pointermove', onPalMove); document.addEventListener('pointerup', onPalUp); document.addEventListener('pointercancel', onPalUp);
   });
+  function ghostLoop() {                                                     // the carried tile follows the pointer on a spring, and is drawn to a room's edge when close
+    if (!pd || !pd.ghost) return;
+    var g = pd.ghost, dx = pd.tx - pd.gx, dy = pd.ty - pd.gy;
+    pd.vx = ((pd.vx || 0) + dx * .22) * .6; pd.vy = ((pd.vy || 0) + dy * .22) * .6;
+    pd.gx += pd.vx; pd.gy += pd.vy; g.style.left = pd.gx + 'px'; g.style.top = pd.gy + 'px';
+    requestAnimationFrame(ghostLoop);
+  }
   function onPalMove(e) {
     if (!pd) return;
     if (!pd.moved && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 7) {
       pd.moved = true;
       var t = typeOf(pd.k), ppf = svg.getBoundingClientRect().width / CW, gh = document.createElement('div');
       gh.className = 'bm-ghost'; gh.textContent = t.n; gh.style.width = t.w * ppf + 'px'; gh.style.height = Math.max(t.comp ? 16 : 0, t.d * ppf) + 'px'; gh.style.background = t.c;
-      document.body.appendChild(gh); pd.ghost = gh;
+      document.body.appendChild(gh); pd.ghost = gh; pd.gx = e.clientX; pd.gy = e.clientY; pd.tx = pd.gx; pd.ty = pd.gy; pd.vx = pd.vy = 0;
+      if (G && !RM) requestAnimationFrame(ghostLoop);
     }
-    if (pd.ghost) { pd.ghost.style.left = e.clientX + 'px'; pd.ghost.style.top = e.clientY + 'px'; }
+    if (pd.ghost) {
+      pd.tx = e.clientX; pd.ty = e.clientY; pd.attached = false; magG.innerHTML = '';
+      var tt = typeOf(pd.k), br = svg.getBoundingClientRect();
+      if (!(G && !RM)) { pd.ghost.style.left = e.clientX + 'px'; pd.ghost.style.top = e.clientY + 'px'; }
+      if (tt && !tt.comp && e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom) {
+        var q = pt(e), s = magnet({ x: q.x - tt.w / 2, y: q.y - tt.d / 2, w: tt.w, d: tt.d }, 0);
+        showMag({ id: 0, w: tt.w, d: tt.d }, s);
+        if (s.attached) {                                                    // the tile jumps onto the edge it is pulled to
+          var m = svg.getScreenCTM(); pd.tx = m.a * (s.x + tt.w / 2) + m.e; pd.ty = m.d * (s.y + tt.d / 2) + m.f; pd.attached = true;
+          if (!(G && !RM)) { pd.ghost.style.left = pd.tx + 'px'; pd.ghost.style.top = pd.ty + 'px'; }
+        }
+      }
+    }
   }
   function onPalUp(e) {
     document.removeEventListener('pointermove', onPalMove); document.removeEventListener('pointerup', onPalUp); document.removeEventListener('pointercancel', onPalUp);
     if (!pd) return;
-    var d = pd; pd = null;
+    var d = pd; pd = null; magG.innerHTML = '';
     if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
     if (!d.moved) return;
     suppressClick = true; setTimeout(function () { suppressClick = false; }, 60);
     var r = svg.getBoundingClientRect();
-    if (e.type === 'pointerup' && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) addType(d.k, pt(e));
+    if (e.type === 'pointerup' && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) addType(d.k, pt(e), d.attached);
   }
 
   /* ---------- floors ---------- */

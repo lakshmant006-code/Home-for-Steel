@@ -263,6 +263,27 @@
   root.addEventListener('bmchange', function () { syncNav(); applySite(); syncEntry(); save(); if (P.step === 'submit') renderSubmit(); });
   window.UBCProject.importPx = importPx;
   window.UBCProject.goPlan = function () { dismissed = true; setStep('plan'); };
+  /* the first screen is the headline on its own; three seconds after it has appeared it fades, and the builder opens */
+  var hero = document.querySelector('.hero.intro'), opened = false;
+  function openBuilder() {
+    if (opened || !hero) return; opened = true;
+    var h1 = hero.querySelector('h1'), done = function () {
+      hero.classList.remove('intro'); if (h1) { h1.style.opacity = ''; h1.style.transform = ''; }
+      if (G && !RM) G.fromTo(root, { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: .8, ease: 'power3.out', clearProps: 'opacity,transform' });
+      if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+    };
+    if (G && !RM && h1) G.to(h1, { opacity: 0, y: -14, duration: .7, ease: 'power2.inOut', onComplete: done }); else done();
+  }
+  if (hero) {
+    var hh = location.hash, skip = (hh && hh !== '#top' && hh !== '#') || /[?&]nointro/.test(location.search);
+    if (skip) { hero.classList.remove('intro'); opened = true; }
+    else {
+      var armed = false, arm = function () { if (armed) return; armed = true; setTimeout(openBuilder, 3000); };
+      window.addEventListener('ubc-hero-ready', arm); setTimeout(arm, 3500);   // the timer starts once the headline has finished appearing
+      hero.querySelector('.htop').addEventListener('click', openBuilder);
+      document.addEventListener('keydown', function onKey(e) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { openBuilder(); document.removeEventListener('keydown', onKey); } });
+    }
+  }
   var had = restoreSaved(); showEntry('menu'); setStep('plan');
   if (had) { var m = document.getElementById('bmMsg'); if (m) m.textContent = 'Welcome back: your last plan is restored. Use Start over for a new one.'; }
 })();

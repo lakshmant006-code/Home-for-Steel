@@ -200,3 +200,11 @@ html .hero .bm{width:100%;max-width:1240px;margin:0 auto}
 
 /* the edge that is about to click on */
 .bm-mag{stroke:#2E6A8E;stroke-width:5px;stroke-linecap:square;vector-effect:non-scaling-stroke;opacity:.85;filter:drop-shadow(0 0 4px rgba(46,106,142,.7))}
+
+/* first screen: the headline alone, then it fades and the builder opens */
+html .hero.intro{height:100svh;min-height:100svh;overflow:hidden;align-items:center;padding-top:0;padding-bottom:0}
+html .hero.intro .bm{position:absolute;left:-9999px;visibility:hidden;opacity:0;pointer-events:none}
+html .hero.intro .htop{position:relative;width:auto;height:auto;margin:0 auto;padding:0 var(--g,clamp(20px,4vw,56px));overflow:visible;clip:auto;white-space:normal;text-align:center;cursor:pointer}
+html .hero.intro h1{max-width:17ch;margin:0 auto;text-align:center;font-size:clamp(2.4rem,6.4vw,5.6rem)!important;line-height:1.04!important;letter-spacing:-.04em!important}
+@keyframes introFree{to{position:static;left:auto;visibility:visible;opacity:1;pointer-events:auto}}
+html .hero.intro .bm{animation:introFree 0s 14s forwards}
