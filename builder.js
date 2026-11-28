@@ -98,6 +98,24 @@
     });
     return { x: Math.max(0, Math.min(CW - c.w, ax)), y: Math.max(0, Math.min(CH - c.d, ay)) };
   }
+  var MAG = 4;                                                               // how far (ft) a room feels the pull of another room's edge
+  function magnet(c, id) {                                                   // the place where this room would click onto its neighbours, if one is close enough
+    var best = null, bd = MAG, raw = { x: c.x, y: c.y };
+    function tryC(x, y) {
+      x = Math.max(0, Math.min(CW - c.w, x)); y = Math.max(0, Math.min(CH - c.d, y));
+      var cand = { x: x, y: y, w: c.w, d: c.d }, dd = Math.hypot(x - raw.x, y - raw.y);
+      if (dd >= bd || !free(cand, id) || contact(cand, id) <= 0) return;
+      bd = dd; best = cand;
+    }
+    var rx = Math.round(raw.x * 2) / 2, ry = Math.round(raw.y * 2) / 2;
+    rooms.forEach(function (o) {
+      if (o.id === id) return;
+      [o.x + o.w, o.x - c.w].forEach(function (x) { [ry, o.y, o.y + o.d - c.d, o.y + (o.d - c.d) / 2].forEach(function (y) { tryC(x, y); }); });
+      [o.y + o.d, o.y - c.d].forEach(function (y) { [rx, o.x, o.x + o.w - c.w, o.x + (o.w - c.w) / 2].forEach(function (x) { tryC(x, y); }); });
+    });
+    if (best) { best.attached = true; return best; }
+    return { x: Math.max(0, Math.min(CW - c.w, Math.round(raw.x))), y: Math.max(0, Math.min(CH - c.d, Math.round(raw.y))), attached: false };
+  }
   function findSpot(w, d, prefer, ignore) {                                  // the free place that touches the most walls, near where the visitor wants it
     var others = rooms.filter(function (r) { return r.id !== ignore; });
     if (!others.length) return { x: Math.round((CW - w) / 2 * 2) / 2, y: Math.round((CH - d) / 2 * 2) / 2 };
@@ -134,7 +152,12 @@
     if (!(w > 0 && d > 0) || w > CW || d > CH) { envG.innerHTML = ''; return; }
     envG.innerHTML = '<rect class="bm-env" x="' + (CW - w) / 2 + '" y="' + (CH - d) / 2 + '" width="' + w + '" height="' + d + '"/>';
   }
-  var gliding = false;
+  var gliding = false, magG = document.createElementNS(NS, 'g'); magG.setAttribute('pointer-events', 'none'); svg.appendChild(magG);
+  function showMag(r, s) {
+    magG.innerHTML = '';
+    if (!s.attached) return;
+    seamsOf({ id: r.id, x: s.x, y: s.y, w: r.w, d: r.d }).forEach(function (q) { var l = document.createElementNS(NS, 'line'); l.setAttribute('class', 'bm-mag'); l.setAttribute('x1', q[0]); l.setAttribute('y1', q[1]); l.setAttribute('x2', q[2]); l.setAttribute('y2', q[3]); magG.appendChild(l); });
+  }
   function glide(r) {                                                        // ease the drawn room toward its snapped position
     var e = els[r.id]; if (!e) return;
     if (RM || !G) { e.v.x = r.x; e.v.y = r.y; paint(r, r); return; }
@@ -143,9 +166,10 @@
       var busy = false;
       rooms.forEach(function (q) {
         var x = els[q.id]; if (!x) return;
-        var dx = q.x - x.v.x, dy = q.y - x.v.y;
-        if (Math.abs(dx) < .02 && Math.abs(dy) < .02) { if (dx || dy) { x.v.x = q.x; x.v.y = q.y; paint(q, { x: q.x, y: q.y, w: q.w, d: q.d }); } return; }
-        x.v.x += dx * .3; x.v.y += dy * .3; busy = true; paint(q, { x: x.v.x, y: x.v.y, w: q.w, d: q.d });
+        var dx = q.x - x.v.x, dy = q.y - x.v.y; x.vx = x.vx || 0; x.vy = x.vy || 0;
+        if (Math.abs(dx) < .02 && Math.abs(dy) < .02 && Math.abs(x.vx) < .02 && Math.abs(x.vy) < .02) { if (dx || dy || x.vx || x.vy) { x.v.x = q.x; x.v.y = q.y; x.vx = x.vy = 0; paint(q, { x: q.x, y: q.y, w: q.w, d: q.d }); } return; }
+        x.vx = (x.vx + dx * .16) * .6; x.vy = (x.vy + dy * .16) * .6;           // pulled toward the target, with some give, like a magnet
+        x.v.x += x.vx; x.v.y += x.vy; busy = true; paint(q, { x: x.v.x, y: x.v.y, w: q.w, d: q.d });
       });
       if (busy) requestAnimationFrame(step); else gliding = false;
     })();
@@ -456,12 +480,15 @@
     var t = typeOf(k); if (!t) return null;
     if (V.on) set3(false);
     var spot;
-    if (at) { var c = { x: at.x - t.w / 2, y: at.y - t.d / 2, w: t.w, d: t.d }, s = snapPos(c, 0); c.x = s.x; c.y = s.y; spot = free(c, 0) ? c : findSpot(t.w, t.d, at, 0); }
+    var from = null;
+    if (at) { var c = { x: at.x - t.w / 2, y: at.y - t.d / 2, w: t.w, d: t.d }, s = magnet(c, 0); from = { x: c.x, y: c.y }; c.x = s.x; c.y = s.y; spot = free(c, 0) ? c : findSpot(t.w, t.d, at, 0); }
     else spot = findSpot(t.w, t.d, null, 0);
     if (!spot) { msg('No space left on the canvas. Remove or shrink a room first.'); return null; }
     var r = { id: nextId++, k: k, n: uniqueName(t), c: t.c, x: spot.x, y: spot.y, w: t.w, d: t.d };
-    rooms.push(r); mk(r); paint(r); select(r.id); totals();
-    if (G && !RM) { G.from(els[r.id].g, { opacity: 0, duration: .35, ease: 'power2.out' }); setTimeout(function () { stick(r); }, 120); }
+    rooms.push(r); mk(r);
+    if (from && G && !RM) { els[r.id].v.x = from.x; els[r.id].v.y = from.y; glide(r); } else paint(r);
+    select(r.id); totals();
+    if (G && !RM) { G.from(els[r.id].g, { opacity: 0, duration: .3, ease: 'power2.out' }); setTimeout(function () { stick(r); }, from ? 320 : 120); }
     return r;
   }
   function removeRoom(id) {
@@ -528,8 +555,9 @@
     if (opDrag) { moveOp(e); return; }
     if (!drag) return;
     var r = get(drag.id); if (!r) return;
-    var p = pt(e), s = snapPos({ x: p.x - drag.ox, y: p.y - drag.oy, w: r.w, d: r.d }, r.id);
+    var p = pt(e), s = magnet({ x: p.x - drag.ox, y: p.y - drag.oy, w: r.w, d: r.d }, r.id);
     if (Math.abs(s.x - r.x) > 0 || Math.abs(s.y - r.y) > 0) drag.moved = true;
+    showMag(r, s);
     var had = drag.touch; r.x = s.x; r.y = s.y; glide(r);
     var now = free(r, r.id) && contact(r, r.id) > 0; if (now && !had) stick(r); drag.touch = now;
     els[r.id].g.classList.toggle('bad', !free(r, r.id));
@@ -537,6 +565,7 @@
   function endDrag() {
     if (opDrag) { if (opDrag.moved) markEdited(); opDrag = null; return; }
     if (!drag) return;
+    magG.innerHTML = '';
     if (drag.moved) { markEdited(); root.dispatchEvent(new CustomEvent('bmchange')); }
     var r = get(drag.id);
     if (r) {

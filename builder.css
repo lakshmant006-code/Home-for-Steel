@@ -197,3 +197,6 @@ html .hero{grid-template-columns:minmax(0,1fr);align-items:start;justify-items:c
 html .hero .htop{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html .hero .bm{width:100%;max-width:1240px;margin:0 auto}
 @media(max-width:1000px){html .hero{padding-top:calc(64px + 20px)}}
+
+/* the edge that is about to click on */
+.bm-mag{stroke:#2E6A8E;stroke-width:5px;stroke-linecap:square;vector-effect:non-scaling-stroke;opacity:.85;filter:drop-shadow(0 0 4px rgba(46,106,142,.7))}
