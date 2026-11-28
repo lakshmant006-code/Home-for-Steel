@@ -19,11 +19,21 @@
     { k: 'closet', n: 'Closet', w: 5, d: 6, c: '#ffffff' },
     { k: 'wash', n: 'Washroom', w: 8, d: 6, c: '#ffffff' }
   ];
+  var ops = [], opEls = {}, selOp = null, nextOp = 1, opDrag = null;
   var rooms = [], els = {}, sel = null, nextId = 1, drag = null, pd = null, suppressClick = false, msgT = 0;
 
   function fmt(n) { return String(Math.round(n * 10) / 10); }
   function get(id) { for (var i = 0; i < rooms.length; i++) if (rooms[i].id === id) return rooms[i]; return null; }
-  function typeOf(k) { return TYPES.filter(function (t) { return t.k === k; })[0]; }
+  var COMP = [                                                               // components that sit in a wall: w = width in ft, h = height, sill = height of the bottom edge
+    { k: 'door', n: 'Door', w: 3, d: 1, h: 6.8, sill: 0, c: '#ffffff', comp: 1 },
+    { k: 'window', n: 'Window', w: 4, d: 1, h: 4, sill: 3, c: '#ffffff', comp: 1 }
+  ];
+  var ICON = {
+    door: '<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M3 24H14M32 24H41M14 24V6M14 6A18 18 0 0 1 32 24" fill="none" stroke="#000" stroke-width="2"/></svg>',
+    window: '<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M3 15H12M32 15H41" stroke="#000" stroke-width="2"/><rect x="12" y="12" width="20" height="6" fill="#fff" stroke="#000" stroke-width="1.6"/><path d="M12 15H32" stroke="#000" stroke-width="1"/></svg>'
+  };
+  function typeOf(k) { return TYPES.concat(COMP).filter(function (t) { return t.k === k; })[0]; }
+  function compOf(k) { return COMP.filter(function (t) { return t.k === k; })[0]; }
 
   /* ---------- markup ---------- */
   root.innerHTML =
@@ -31,6 +41,8 @@
     '<div class="bm-pal" id="bmPal" role="group" aria-label="Rooms you can add">' + TYPES.map(function (t) {
       var sw = Math.max(10, Math.min(44, t.w * 2.8)), sh = Math.max(10, Math.min(30, t.d * 2.8));
       return '<button type="button" class="bm-t" data-k="' + t.k + '" aria-label="Add ' + t.n + '"><span class="bm-sw"><i style="width:' + sw + 'px;height:' + sh + 'px;background:' + t.c + '"></i></span><b>' + t.n + '</b><small>' + t.w + ' × ' + t.d + ' ft</small></button>';
+    }).join('') + COMP.map(function (t) {
+      return '<button type="button" class="bm-t bm-c" data-k="' + t.k + '" aria-label="Add a ' + t.n.toLowerCase() + ' to a wall"><span class="bm-sw">' + ICON[t.k] + '</span><b>' + t.n + '</b><small>' + t.w + ' ft wide</small></button>';
     }).join('') + '</div>' +
     '<div class="bm-stage" id="bmStage"><svg id="bmSvg" viewBox="0 0 ' + CW + ' ' + CH + '" role="group" aria-label="Your plan. Drag rooms to attach them to each other.">' +
     '<defs><pattern id="bmG" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="rgba(46,106,142,.13)" stroke-width=".04"/></pattern>' +
@@ -165,7 +177,17 @@
         var nx = e[2], ny = e[3], nrot = nx * sy + ny * cy, front = nrot > .001, h = (front ? LOW : WALL) * lift, mxp = (e[0][0] + e[1][0]) / 2, myp = (e[0][1] + e[1][1]) / 2;
         var lightf = .78 + .22 * (nx * -.5 + ny * -.8 > 0 ? 1 : .4) - (front ? 0 : 0);
         var a = pr(e[0][0], e[0][1], 0), b = pr(e[1][0], e[1][1], 0), b2 = pr(e[1][0], e[1][1], h), a2 = pr(e[0][0], e[0][1], h);
-        walls.push({ d: rot(mxp, myp)[1], s: '<polygon points="' + P([a, b, b2, a2]) + '" fill="' + shade(r.c, front ? .97 : (nx ? .82 : .91)) + '" stroke="#000" stroke-width=".14" stroke-linejoin="round"/>' });
+        var cut = '';                                                        // doors and windows that sit in this stretch of wall
+        ops.forEach(function (op) {
+          var orr = get(op.rid); if (!orr) return; var q = geo(orr, op), horiz = q.tx !== 0;
+          if (horiz !== (e[0][1] === e[1][1])) return;
+          var onLine = horiz ? Math.abs(q.cy - e[0][1]) < .05 && q.cx >= Math.min(e[0][0], e[1][0]) - .05 && q.cx <= Math.max(e[0][0], e[1][0]) + .05 : Math.abs(q.cx - e[0][0]) < .05 && q.cy >= Math.min(e[0][1], e[1][1]) - .05 && q.cy <= Math.max(e[0][1], e[1][1]) + .05;
+          if (!onLine) return;
+          var c = compOf(op.k), z0 = c.sill * lift, z1 = Math.min((c.sill + c.h) * lift, h); if (z1 - z0 < .05) return;
+          var h2 = op.w / 2, p1 = pr(q.cx - q.tx * h2, q.cy - q.ty * h2, z0), p2 = pr(q.cx + q.tx * h2, q.cy + q.ty * h2, z0), p3 = pr(q.cx + q.tx * h2, q.cy + q.ty * h2, z1), p4 = pr(q.cx - q.tx * h2, q.cy - q.ty * h2, z1);
+          cut += '<polygon points="' + P([p1, p2, p3, p4]) + '" fill="' + (op.k === 'door' ? '#d9d9d9' : '#fff') + '" stroke="#000" stroke-width=".12"/>' + (op.k === 'window' && z1 - z0 > .5 ? '<polyline points="' + P([pr(q.cx, q.cy, z0), pr(q.cx, q.cy, z1)]) + '" stroke="#000" stroke-width=".06" fill="none"/>' : '');
+        });
+        walls.push({ d: rot(mxp, myp)[1], s: '<polygon points="' + P([a, b, b2, a2]) + '" fill="' + shade(r.c, front ? .97 : (nx ? .82 : .91)) + '" stroke="#000" stroke-width=".14" stroke-linejoin="round"/>' + cut });
       });
       var c0 = pr(r.x + r.w / 2, r.y + r.d / 2, 0), fs = Math.max(.9, Math.min(1.5, Math.min(r.w, r.d) / 5.2));
       if (r.w >= 3.5) labels.push('<text x="' + c0[0].toFixed(2) + '" y="' + (c0[1] + fs * .3).toFixed(2) + '" text-anchor="middle" style="font:600 ' + fs + 'px Inter,sans-serif;fill:#0B2233;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-width:.25px">' + r.n + '</text>');
@@ -188,6 +210,94 @@
   s3.addEventListener('pointerdown', function (e) { turn = { x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch }; G && G.killTweensOf(V); try { s3.setPointerCapture(e.pointerId); } catch (x) {} });
   s3.addEventListener('pointermove', function (e) { if (!turn) return; V.yaw = turn.yaw + (e.clientX - turn.x) * .008; V.pitch = Math.max(30, Math.min(80, turn.pitch - (e.clientY - turn.y) * .3)); draw3(); });
   s3.addEventListener('pointerup', function () { turn = null; }); s3.addEventListener('pointercancel', function () { turn = null; });
+
+  /* ---------- doors and windows: components that sit in a wall ---------- */
+  var opsLayer = document.createElementNS(NS, 'g'); svg.insertBefore(opsLayer, seams);
+  function getOp(id) { for (var i = 0; i < ops.length; i++) if (ops[i].id === id) return ops[i]; return null; }
+  function geo(o, op) {                                                      // where the component sits on its room's wall: centre, direction along the wall, direction into the room
+    var len = op.edge % 2 ? o.d : o.w, p = Math.max(op.w / 2 + .4, Math.min(len - op.w / 2 - .4, op.o));
+    switch (op.edge) {
+      case 0: return { cx: o.x + p, cy: o.y, tx: 1, ty: 0, ix: 0, iy: 1 };
+      case 1: return { cx: o.x + o.w, cy: o.y + p, tx: 0, ty: 1, ix: -1, iy: 0 };
+      case 2: return { cx: o.x + p, cy: o.y + o.d, tx: 1, ty: 0, ix: 0, iy: -1 };
+      default: return { cx: o.x, cy: o.y + p, tx: 0, ty: 1, ix: 1, iy: 0 };
+    }
+  }
+  function mkOp(op) {
+    var g = document.createElementNS(NS, 'g'), w = op.w, h = w / 2;
+    g.setAttribute('class', 'bm-op-g');
+    g.innerHTML = op.k === 'door'
+      ? '<rect class="bm-gap" x="' + -h + '" y="-.36" width="' + w + '" height=".72"/><path class="bm-dl" d="M' + -h + ' -.36V.36M' + h + ' -.36V.36M' + -h + ' 0V' + w + 'M' + -h + ' ' + w + 'A' + w + ' ' + w + ' 0 0 0 ' + h + ' 0"/>'
+      : '<rect class="bm-gap" x="' + -h + '" y="-.36" width="' + w + '" height=".72"/><rect class="bm-wr" x="' + -h + '" y="-.3" width="' + w + '" height=".6"/><path class="bm-dl" d="M' + -h + ' 0H' + h + '"/>';
+    opsLayer.appendChild(g);
+    var d = document.createElement('div'); d.className = 'bm-hit bm-op'; d.tabIndex = 0; d.setAttribute('role', 'button'); d.setAttribute('data-op', op.id);
+    d.setAttribute('aria-label', (op.k === 'door' ? 'Door' : 'Window') + ', ' + fmt(op.w) + ' feet wide. Arrow keys slide it along the wall, Delete removes it.');
+    stage.appendChild(d);
+    opEls[op.id] = { g: g, h: d };
+  }
+  function paintOp(op, o) {
+    var e = opEls[op.id]; if (!e) return; var q = geo(o, op);
+    e.g.setAttribute('transform', 'matrix(' + q.tx + ' ' + q.ty + ' ' + q.ix + ' ' + q.iy + ' ' + q.cx + ' ' + q.cy + ')');
+    var hx = Math.abs(q.tx) * op.w / 2 + Math.abs(q.ix) * .9, hy = Math.abs(q.ty) * op.w / 2 + Math.abs(q.iy) * .9;
+    e.h.style.left = ((q.cx - hx) / CW * 100) + '%'; e.h.style.top = ((q.cy - hy) / CH * 100) + '%'; e.h.style.width = (2 * hx / CW * 100) + '%'; e.h.style.height = (2 * hy / CH * 100) + '%';
+  }
+  function paintOps(r, o) { ops.forEach(function (op) { if (op.rid === r.id) paintOp(op, o); }); }
+  function clash(tg, w, ignore) { return ops.some(function (q) { return q !== ignore && q.rid === tg.rid && q.edge === tg.edge && Math.abs(q.o - tg.o) < (q.w + w) / 2 + .2; }); }
+  function nearestWall(p, w) {                                               // the wall closest to a point, and where along it the component would sit
+    var best = null, bd = 4;
+    rooms.forEach(function (r) {
+      for (var i = 0; i < 4; i++) {
+        var vert = i % 2, len = vert ? r.d : r.w; if (len < w + .8) continue;
+        var along = vert ? p.y - r.y : p.x - r.x, across = vert ? Math.abs(p.x - (i === 1 ? r.x + r.w : r.x)) : Math.abs(p.y - (i === 2 ? r.y + r.d : r.y));
+        if (along < -1 || along > len + 1 || across >= bd) continue;
+        bd = across; best = { rid: r.id, edge: i, o: Math.round(Math.max(w / 2 + .4, Math.min(len - w / 2 - .4, along)) * 2) / 2 };
+      }
+    });
+    return best;
+  }
+  function selectOp(id) {
+    select(null); selOp = id;
+    var op = getOp(id); Object.keys(opEls).forEach(function (k) { opEls[k].g.classList.toggle('sel', +k === id); });
+    selName.textContent = op ? (op.k === 'door' ? 'Door' : 'Window') + ' · ' + fmt(op.w) + ' ft' : 'No room selected'; btnDel.disabled = !op;
+  }
+  function addComp(k, at) {
+    var c = compOf(k); if (!c) return null;
+    if (V.on) set3(false);
+    var tg = null;
+    if (at) {
+      tg = nearestWall(at, c.w);
+      if (!tg) { msg('Drop the ' + c.n.toLowerCase() + ' on a wall of a room.'); return null; }
+      if (clash(tg, c.w, null)) { msg('There is already something there. Try another spot on the wall.'); return null; }
+    } else {
+      var r = (sel && get(sel)) || rooms[rooms.length - 1];
+      if (!r) { msg('Add a room first, then put the ' + c.n.toLowerCase() + ' in its wall.'); return null; }
+      [0, 2, 1, 3].some(function (edge) {
+        var len = edge % 2 ? r.d : r.w; if (len < c.w + .8) return false;
+        for (var o = Math.round(len / 2); o <= len - c.w / 2 - .4; o++) { var cand = { rid: r.id, edge: edge, o: o }; if (!clash(cand, c.w, null)) { tg = cand; return true; } }
+        for (var o2 = Math.round(len / 2) - 1; o2 >= c.w / 2 + .4; o2--) { var cd = { rid: r.id, edge: edge, o: o2 }; if (!clash(cd, c.w, null)) { tg = cd; return true; } }
+        return false;
+      });
+      if (!tg) { msg('No free wall on ' + r.n + '. Drop it on another room.'); return null; }
+    }
+    var op = { id: nextOp++, k: k, rid: tg.rid, edge: tg.edge, o: tg.o, w: c.w };
+    ops.push(op); mkOp(op); paintOp(op, get(op.rid)); selectOp(op.id); totals();
+    if (G && !RM) G.from(opEls[op.id].g, { opacity: 0, duration: .35, ease: 'power2.out' });
+    return op;
+  }
+  function removeOp(id) {
+    var op = getOp(id); if (!op) return; var e = opEls[id];
+    ops.splice(ops.indexOf(op), 1); delete opEls[id];
+    if (e.h.parentNode) e.h.parentNode.removeChild(e.h);
+    var done = function () { if (e.g.parentNode) e.g.parentNode.removeChild(e.g); };
+    if (G && !RM) G.to(e.g, { opacity: 0, duration: .2, onComplete: done }); else done();
+    select(null); totals();
+  }
+  function moveOp(e) {                                                       // slide a component along the walls, onto another wall, or into another room
+    var op = opDrag && opDrag.op; if (!op) return;
+    var tg = nearestWall(pt(e), op.w); if (!tg || clash(tg, op.w, op)) return;
+    if (tg.rid === op.rid && tg.edge === op.edge && tg.o === op.o) return;
+    op.rid = tg.rid; op.edge = tg.edge; op.o = tg.o; opDrag.moved = true; paintOp(op, get(op.rid)); sched3();
+  }
 
   /* ---------- drawing a room ---------- */
   function mk(r) {
@@ -213,16 +323,17 @@
     e.d.setAttribute('x', o.w / 2); e.d.setAttribute('y', o.d / 2 + fs * 1.05); e.d.style.fontSize = fs * .82 + 'px';
     [[0, 0], [o.w, 0], [0, o.d], [o.w, o.d]].forEach(function (p, i) { var m = e.m[i]; m.setAttribute('x', p[0] - .3); m.setAttribute('y', p[1] - .3); m.setAttribute('width', .6); m.setAttribute('height', .6); });
     e.t.textContent = r.n + ', ' + fmt(r.w) + ' by ' + fmt(r.d) + ' ft';
-    sched3();
+    paintOps(r, o); sched3();
     e.h.setAttribute('aria-label', r.n + ', ' + fmt(r.w) + ' by ' + fmt(r.d) + ' feet. Arrow keys move it, Delete removes it.');
   }
   function totals() {
     var area = Math.round(rooms.reduce(function (s, r) { return s + r.w * r.d; }, 0));
-    tot.textContent = rooms.length ? rooms.length + (rooms.length > 1 ? ' rooms' : ' room') + ' · ' + area.toLocaleString() + ' sq ft' : 'No rooms yet';
+    var nd = ops.filter(function (q) { return q.k === 'door'; }).length, nw = ops.length - nd;
+    tot.textContent = rooms.length ? rooms.length + (rooms.length > 1 ? ' rooms' : ' room') + ' · ' + area.toLocaleString() + ' sq ft' + (nd ? ' · ' + nd + (nd > 1 ? ' doors' : ' door') : '') + (nw ? ' · ' + nw + (nw > 1 ? ' windows' : ' window') : '') : 'No rooms yet';
     empty.hidden = rooms.length > 0 || V.on; btnView.disabled = !rooms.length; if (!rooms.length && V.on) set3(false); sched3(); btnClr.disabled = !rooms.length; btnReq.disabled = !rooms.length;
   }
   function select(id) {
-    sel = id;
+    sel = id; if (selOp) { selOp = null; Object.keys(opEls).forEach(function (k) { opEls[k].g.classList.remove('sel'); }); }
     rooms.forEach(function (r) { els[r.id].g.classList.toggle('sel', r.id === id); });
     var r = id ? get(id) : null;
     selName.textContent = r ? r.n : 'No room selected';
@@ -238,6 +349,7 @@
 
   /* ---------- add, move, resize, remove ---------- */
   function addType(k, at) {
+    if (compOf(k)) return addComp(k, at);
     var t = typeOf(k); if (!t) return null;
     if (V.on) set3(false);
     var spot;
@@ -251,6 +363,7 @@
   }
   function removeRoom(id) {
     var r = get(id); if (!r) return;
+    ops.filter(function (q) { return q.rid === id; }).forEach(function (q) { var oe = opEls[q.id]; ops.splice(ops.indexOf(q), 1); delete opEls[q.id]; if (oe) { if (oe.g.parentNode) oe.g.parentNode.removeChild(oe.g); if (oe.h.parentNode) oe.h.parentNode.removeChild(oe.h); } });
     var e = els[id], done = function () { if (e.g.parentNode) e.g.parentNode.removeChild(e.g); if (e.h.parentNode) e.h.parentNode.removeChild(e.h); };
     rooms.splice(rooms.indexOf(r), 1); delete els[id];
     e.h.style.pointerEvents = 'none';
@@ -285,20 +398,22 @@
   inW.addEventListener('input', onSize); inD.addEventListener('input', onSize);
   inW.addEventListener('change', function () { clampBox(inW); }); inD.addEventListener('change', function () { clampBox(inD); });
   btnRot.addEventListener('click', function () { var r = sel && get(sel); if (r && resizeTo(r, r.d, r.w, true)) { inW.value = fmt(r.w); inD.value = fmt(r.d); } });
-  btnDel.addEventListener('click', function () { if (sel) removeRoom(sel); });
-  btnClr.addEventListener('click', function () { rooms.slice().forEach(function (r) { var e = els[r.id]; if (e) { if (e.g.parentNode) e.g.parentNode.removeChild(e.g); if (e.h.parentNode) e.h.parentNode.removeChild(e.h); } }); rooms = []; els = {}; select(null); totals(); msg('Cleared.'); });
+  btnDel.addEventListener('click', function () { if (selOp) removeOp(selOp); else if (sel) removeRoom(sel); });
+  btnClr.addEventListener('click', function () { rooms.slice().forEach(function (r) { var e = els[r.id]; if (e) { if (e.g.parentNode) e.g.parentNode.removeChild(e.g); if (e.h.parentNode) e.h.parentNode.removeChild(e.h); } }); rooms = []; els = {}; ops.slice().forEach(function (q) { var oe = opEls[q.id]; if (oe) { if (oe.g.parentNode) oe.g.parentNode.removeChild(oe.g); if (oe.h.parentNode) oe.h.parentNode.removeChild(oe.h); } }); ops = []; opEls = {}; select(null); totals(); msg('Cleared.'); });
   btnReq.addEventListener('click', function () {
     if (!rooms.length) return;
     var area = Math.round(rooms.reduce(function (s, r) { return s + r.w * r.d; }, 0));
-    var line = 'My layout from the home page builder (' + rooms.length + ' room' + (rooms.length > 1 ? 's' : '') + ', about ' + area + ' sq ft): ' + rooms.map(function (r) { return r.n + " " + fmt(r.w) + "' x " + fmt(r.d) + "'"; }).join('; ') + '.';
+    var line = 'My layout from the home page builder (' + rooms.length + ' room' + (rooms.length > 1 ? 's' : '') + ', about ' + area + ' sq ft): ' + rooms.map(function (r) { return r.n + " " + fmt(r.w) + "' x " + fmt(r.d) + "'"; }).join('; ') + '.' + (ops.length ? ' With ' + ops.filter(function (q) { return q.k === 'door'; }).length + ' door(s) and ' + ops.filter(function (q) { return q.k === 'window'; }).length + ' window(s).' : '');
     var m = document.getElementById('m'); if (m) m.value = (m.value ? m.value + '\n\n' : '') + line;
     location.hash = '#contact';
   });
 
   /* ---------- dragging a placed room ---------- */
   stage.addEventListener('pointerdown', function (e) {
+    var oh = e.target.closest && e.target.closest('.bm-op');
+    if (oh) { var op = getOp(+oh.getAttribute('data-op')); if (!op || e.button > 0) return; selectOp(op.id); opDrag = { op: op, moved: false }; try { oh.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); return; }
     var g = e.target.closest && e.target.closest('.bm-hit');
-    if (!g) { if (sel) select(null); return; }
+    if (!g) { if (sel || selOp) select(null); return; }
     if (e.button > 0) return;
     var id = +g.getAttribute('data-id'), r = get(id); if (!r) return;
     select(id);
@@ -307,6 +422,7 @@
     e.preventDefault();
   });
   stage.addEventListener('pointermove', function (e) {
+    if (opDrag) { moveOp(e); return; }
     if (!drag) return;
     var r = get(drag.id); if (!r) return;
     var p = pt(e), s = snapPos({ x: p.x - drag.ox, y: p.y - drag.oy, w: r.w, d: r.d }, r.id);
@@ -316,6 +432,7 @@
     els[r.id].g.classList.toggle('bad', !free(r, r.id));
   });
   function endDrag() {
+    if (opDrag) { opDrag = null; return; }
     if (!drag) return;
     var r = get(drag.id);
     if (r) {
@@ -326,6 +443,15 @@
   }
   stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
   stage.addEventListener('keydown', function (e) {                           // keyboard: arrows move the focused room, Delete removes it
+    var og = e.target.closest && e.target.closest('.bm-op');
+    if (og) {
+      var oo = getOp(+og.getAttribute('data-op')); if (!oo) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectOp(oo.id); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeOp(oo.id); return; }
+      var dd = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -1 : 0;
+      if (dd) { e.preventDefault(); var cand = { rid: oo.rid, edge: oo.edge, o: oo.o + dd }, rr = get(oo.rid), ln = oo.edge % 2 ? rr.d : rr.w; if (cand.o >= oo.w / 2 + .4 && cand.o <= ln - oo.w / 2 - .4 && !clash(cand, oo.w, oo)) { oo.o = cand.o; paintOp(oo, rr); sched3(); } }
+      return;
+    }
     var g = e.target.closest && e.target.closest('.bm-hit'); if (!g) return;
     var id = +g.getAttribute('data-id'), r = get(id); if (!r) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(id); return; }
@@ -354,7 +480,7 @@
     if (!pd.moved && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 7) {
       pd.moved = true;
       var t = typeOf(pd.k), ppf = svg.getBoundingClientRect().width / CW, gh = document.createElement('div');
-      gh.className = 'bm-ghost'; gh.textContent = t.n; gh.style.width = t.w * ppf + 'px'; gh.style.height = t.d * ppf + 'px'; gh.style.background = t.c;
+      gh.className = 'bm-ghost'; gh.textContent = t.n; gh.style.width = t.w * ppf + 'px'; gh.style.height = Math.max(t.comp ? 16 : 0, t.d * ppf) + 'px'; gh.style.background = t.c;
       document.body.appendChild(gh); pd.ghost = gh;
     }
     if (pd.ghost) { pd.ghost.style.left = e.clientX + 'px'; pd.ghost.style.top = e.clientY + 'px'; }
@@ -373,6 +499,7 @@
   select(null); totals();
   window.UBCBuilder = {                                                      // read-only view, used for testing
     rooms: function () { return rooms.map(function (r) { return { id: r.id, k: r.k, n: r.n, x: r.x, y: r.y, w: r.w, d: r.d }; }); },
+    openings: function () { return ops.map(function (q) { return { id: q.id, k: q.k, rid: q.rid, edge: q.edge, o: q.o, w: q.w }; }); },
     size: { w: CW, d: CH }
   };
 })();
