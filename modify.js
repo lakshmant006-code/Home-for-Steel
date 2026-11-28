@@ -45,7 +45,8 @@
     '<div class="m2">' +
     '<div class="m2-win">' +
     '<div class="m2-bar"><i class="d r"></i><i class="d y"></i><i class="d g"></i>' +
-    '<span class="m2-own"><label class="skb" for="m2File">Use my own plan</label><input id="m2File" type="file" accept="image/*" hidden><button type="button" class="skb" id="m2Reset" hidden>Back to the standard plan</button><button type="button" class="skb" id="m2DetBtn" hidden>Show what we detected</button></span>' +
+    '<span class="m2-own"><label class="skb" for="m2File">Use my own plan</label><input id="m2File" type="file" accept="image/*" hidden><button type="button" class="skb" id="m2Reset" hidden>Back to the standard plan</button><button type="button" class="skb" id="m2DetBtn" hidden>Show what we detected</button><button type="button" class="btn" id="m2ToBuilder" hidden>Edit in the builder</button></span>' +
+    '<p class="mut m2-cr">Only upload a plan you drew or have the right to use. Plans copied from other sources may be protected by copyright, and using them is your responsibility.</p>' +
     '<span class="m2-hint">Drag over an area to change it</span></div>' +
     '<div class="m2-sel" id="m2Sel"><div><span id="m2SelTx"></span><button type="button" id="m2Clear">Clear</button></div></div>' +
     '<div class="m2-body">' +
@@ -244,6 +245,7 @@
   }
   function renderRooms() {
     $('#m2RL').hidden = !rooms.length;
+    $('#m2ToBuilder').hidden = !rooms.length;
     $('#m2Rooms').innerHTML = rooms.map(function (r, i) { var z = r.auto ? sizeTxt(r) : ''; return '<button type="button" data-i="' + i + '">' + esc(r.n) + (z ? '<small>' + z + '</small>' : '') + '</button>'; }).join('');
     fx(function () { G.from('#m2Rooms button', { y: 10, opacity: 0, duration: 0.45, stagger: 0.025, ease: 'power3.out', delay: 0.5 }); });
   }
@@ -480,5 +482,34 @@
   };
 
   load(STD);
+  /* hand the plan on this page to the builder on the home page, as rooms and openings in feet */
+  var toB = $('#m2ToBuilder');
+  function builderRooms() {                                                 // each room's box; where boxes overlap, the room's biggest rectangle is used instead
+    function ov(a, b) { var e = 4; return Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > e && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > e; }
+    var list = rooms.filter(function (r) { return r.b || r.rects; }).map(function (r) {
+      var b = R(r), box = [b.x0, b.y0, b.x1, b.y1], big = box;
+      if (r.rects && r.rects.length > 1) big = r.rects.reduce(function (m, q) { return (q[2] - q[0]) * (q[3] - q[1]) > (m[2] - m[0]) * (m[3] - m[1]) ? q : m; }, r.rects[0]).slice();
+      return { n: r.n, box: box, big: big, a: (box[2] - box[0]) * (box[3] - box[1]) };
+    }).sort(function (p, q) { return q.a - p.a; });
+    var taken = [];
+    return list.map(function (c) { var pick = taken.some(function (t) { return ov(c.box, t); }) ? c.big : c.box; taken.push(pick); return { n: c.n, b: pick }; });
+  }
+  function toBuilder() {
+    if (!window.UBCProject || !window.UBCProject.importPx) { note.textContent = 'The builder is not ready yet. Try again in a moment.'; return; }
+    var rs = builderRooms(), assumed = false, fx = fig.pxFtX, fy = fig.pxFtY;
+    if (!rs.length) { note.textContent = 'There are no rooms to bring across yet.'; return; }
+    if (!(fx > 0 && fy > 0)) {                                                // no scale found: assume the building is about 40 ft wide, and say so
+      var x0 = 1e9, x1 = -1e9; rs.forEach(function (r) { x0 = Math.min(x0, r.b[0]); x1 = Math.max(x1, r.b[2]); });
+      fx = fy = (x1 - x0) / 40; assumed = true;
+    }
+    var res = window.UBCProject.importPx({ name: fig.name || '', origin: fig === STD ? 'plan' : 'upload', rooms: rs, dets: dets.map(function (d) { return { cls: d.cls, conf: d.conf, box: d.b }; }), fx: fx, fy: fy });
+    if (res.error) { note.textContent = res.error; return; }
+    window.UBCProject.goPlan();
+    window.UBCProject.flash = (assumed ? 'We could not find the scale, so we assumed the building is about 40 ft wide. Set the real room sizes in the builder. ' : '') + (res.skipped ? res.skipped + ' small or overlapping space' + (res.skipped > 1 ? 's were' : ' was') + ' left out. ' : '') + 'L-shaped rooms are simplified to rectangles.';
+    location.hash = '#top';
+    setTimeout(function () { var m = document.getElementById('bmMsg'); if (m) m.textContent = window.UBCProject.flash; }, 400);
+  }
+  toB.addEventListener('click', toBuilder);
+  window.UBCStdPlan = STD;
   window.UBCModify = { load: load };
 })();
