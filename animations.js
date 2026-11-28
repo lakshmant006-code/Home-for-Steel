@@ -48,6 +48,7 @@
   if (h1) {
     var tl = gsap.timeline({ defaults: { ease: EASE }, delay: 0.25 });
     tl.from(splitWords(h1), { yPercent: 115, rotate: 5, duration: 1.3, stagger: 0.045 });
+    tl.call(function () { window.dispatchEvent(new Event('ubc-hero-ready')); });
     var back = { y: 0 };
     gsap.to('.hero .htop', {
       yPercent: -14, opacity: 0.2, ease: 'none',
