@@ -123,7 +123,7 @@
     if (P.origin === 'upload') hp += '<span>Digitized from your upload. Plans copied from elsewhere may be protected by copyright, and using one is your responsibility.</span>';
     hint.innerHTML = hp;
   }
-  [inAddr, inParcel, inTarget, inLW, inLD, inSB].forEach(function (i) { i.addEventListener('input', applySite); });
+  [inAddr, inParcel, inTarget, inLW, inLD, inSB].forEach(function (i) { i.addEventListener('input', function () { applySite(); save(); }); });
 
   /* ---------- starting points on the empty canvas ---------- */
   var dismissed = false;
@@ -194,7 +194,7 @@
     var k = grp.getAttribute('data-k');
     if (grp.id === 'pjViews') { B.view(v); return; }
     if (k === 'roof') P.roof.type = v; else if (k === 'mat') P.roof.mat = v; else if (k === 'style') P.facade.style = v; else if (k === 'color') P.facade.color = v;
-    B.redraw();
+    B.redraw(); save();
   });
 
   /* ---------- review and submit ---------- */
@@ -226,9 +226,43 @@
     });
   }
 
+  /* ---------- the project is kept in this browser, so a reload does not lose it ---------- */
+  var KEY = 'ubc.project.v1', saveT = 0;
+  function save() {
+    clearTimeout(saveT);
+    saveT = setTimeout(function () {
+      try {
+        var d = B.serialize(); d.siteInputs = { addr: inAddr.value, parcel: inParcel.value, target: inTarget.value, lw: inLW.value, ld: inLD.value, sb: inSB.value };
+        if (B.summary().rooms) localStorage.setItem(KEY, JSON.stringify(d)); else localStorage.removeItem(KEY);
+      } catch (e) {}
+    }, 400);
+  }
+  function syncRoofUi() {
+    [['roof', P.roof.type], ['mat', P.roof.mat], ['style', P.facade.style], ['color', P.facade.color]].forEach(function (g) {
+      $$('#pjRoof .pj-opts[data-k="' + g[0] + '"] button').forEach(function (b) { var on = b.getAttribute('data-v') === g[1]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    });
+  }
+  function restoreSaved() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d || !B.restore(d)) return false;
+      var si = d.siteInputs || {}; inAddr.value = si.addr || ''; inParcel.value = si.parcel || ''; inTarget.value = si.target || ''; inLW.value = si.lw || ''; inLD.value = si.ld || ''; inSB.value = si.sb === undefined || si.sb === '' ? 10 : si.sb;
+      syncRoofUi(); dismissed = true; return true;
+    } catch (e) { return false; }
+  }
+  var over = document.createElement('button'); over.type = 'button'; over.className = 'skb'; over.id = 'pjOver'; over.textContent = 'Start over';
+  $('.bm-act').insertBefore(over, $('#bmClear'));
+  over.addEventListener('click', function () {
+    if (!window.confirm('Start over? This removes every floor, room, door and window you have added.')) return;
+    B.load({ origin: 'scratch', floors: [] }); P.roof.type = 'gable'; P.roof.mat = 'shingle'; P.facade.style = 'lap'; P.facade.color = '#ece7dc'; syncRoofUi();
+    [inAddr, inParcel, inTarget, inLW, inLD].forEach(function (i) { i.value = ''; }); inSB.value = 10;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    dismissed = false; showEntry('menu'); setStep('plan');
+  });
+
   /* ---------- keep everything in step with the plan ---------- */
-  root.addEventListener('bmchange', function () { syncNav(); applySite(); syncEntry(); if (P.step === 'submit') renderSubmit(); });
+  root.addEventListener('bmchange', function () { syncNav(); applySite(); syncEntry(); save(); if (P.step === 'submit') renderSubmit(); });
   window.UBCProject.importPx = importPx;
   window.UBCProject.goPlan = function () { dismissed = true; setStep('plan'); };
-  showEntry('menu'); setStep('plan');
+  var had = restoreSaved(); showEntry('menu'); setStep('plan');
+  if (had) { var m = document.getElementById('bmMsg'); if (m) m.textContent = 'Welcome back: your last plan is restored. Use Start over for a new one.'; }
 })();

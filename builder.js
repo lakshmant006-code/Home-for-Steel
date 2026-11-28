@@ -681,8 +681,23 @@
     return { floors: fl, area: tot, ground: Math.round(ga), foot: bb ? { w: bb.x1 - bb.x0, d: bb.y1 - bb.y0 } : null, rooms: every.length };
   }
 
+  function serialize() {
+    P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops;
+    return { v: 1, floors: P.floors, site: P.site, roof: P.roof, facade: P.facade, origin: P.origin, originName: P.originName, edited: P.edited };
+  }
+  function restore(d) {                                                      // put a saved project back on the canvas
+    if (!d || !d.floors || !d.floors.length) return false;
+    loading = true; select(null); wipe();
+    var mr = 0, mo = 0; d.floors.forEach(function (f) { (f.rooms || []).forEach(function (r) { mr = Math.max(mr, r.id); }); (f.ops || []).forEach(function (q) { mo = Math.max(mo, q.id); }); });
+    nextId = mr + 1; nextOp = mo + 1;
+    P.floors = d.floors.map(function (f) { return { rooms: f.rooms || [], ops: f.ops || [] }; });
+    P.roof = d.roof || P.roof; P.facade = d.facade || P.facade; P.origin = d.origin || 'scratch'; P.originName = d.originName || '';
+    build(0); totals(); P.edited = !!d.edited; loading = false; return true;
+  }
+
   select(null); renderFloors(); totals();
-  window.UBCBuilder = {                                                      // read-only view, used for testing, plus the hooks the project steps use
+  window.UBCBuilder = {
+    serialize: serialize, restore: restore,                                                      // read-only view, used for testing, plus the hooks the project steps use
     load: loadPlan, summary: summary, setExt: setExt, view: view, redraw: function () { if (V.on) draw3(); }, envelope: envelope, canvas: { w: CW, d: CH },
     floors: function () { return P.floors.length; }, floor: function () { return P.cur; }, switchFloor: switchFloor,                                                      // read-only view, used for testing
     rooms: function () { return rooms.map(function (r) { return { id: r.id, k: r.k, n: r.n, x: r.x, y: r.y, w: r.w, d: r.d }; }); },

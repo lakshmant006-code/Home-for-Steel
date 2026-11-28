@@ -191,3 +191,9 @@ html .hero .pj-pane p,html .hero .pj-ent p,html .hero p.pj-hint{max-width:none!i
 html .hero .pj-pane p.pj-lead{font-size:.9375rem!important}
 html .hero .pj-warn p{color:var(--ink,#0B2233)!important}
 html .hero p.pj-hint{font-size:.8125rem!important}
+
+/* the builder takes the whole hero: the headline is gone (kept for screen readers only) */
+html .hero{grid-template-columns:minmax(0,1fr);align-items:start;justify-items:center;gap:0}
+html .hero .htop{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html .hero .bm{width:100%;max-width:1240px;margin:0 auto}
+@media(max-width:1000px){html .hero{padding-top:calc(64px + 20px)}}
