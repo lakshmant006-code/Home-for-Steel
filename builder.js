@@ -10,14 +10,14 @@
   var CW = 70, CH = 42;                                      // the canvas is 70 ft by 42 ft
   var SNAP = 1.5, MIN = 3, MAX = 40, EPS = 1e-6;
   var TYPES = [
-    { k: 'kitchen', n: 'Kitchen', w: 12, d: 11, c: '#e3edf8' },
-    { k: 'dining', n: 'Dining', w: 11, d: 11, c: '#e9f3e4' },
-    { k: 'hall', n: 'Hall', w: 4, d: 12, c: '#f1ede2' },
-    { k: 'living', n: 'Living area', w: 16, d: 14, c: '#f6e9e1' },
-    { k: 'bed1', n: 'Bedroom 1', w: 13, d: 14, c: '#ebe7f6' },
-    { k: 'bed2', n: 'Bedroom 2', w: 11, d: 11, c: '#e5e2f3' },
-    { k: 'closet', n: 'Closet', w: 5, d: 6, c: '#eceef0' },
-    { k: 'wash', n: 'Washroom', w: 8, d: 6, c: '#def0f0' }
+    { k: 'kitchen', n: 'Kitchen', w: 12, d: 11, c: '#ffffff' },
+    { k: 'dining', n: 'Dining', w: 11, d: 11, c: '#ffffff' },
+    { k: 'hall', n: 'Hall', w: 4, d: 12, c: '#ffffff' },
+    { k: 'living', n: 'Living area', w: 16, d: 14, c: '#ffffff' },
+    { k: 'bed1', n: 'Bedroom 1', w: 13, d: 14, c: '#ffffff' },
+    { k: 'bed2', n: 'Bedroom 2', w: 11, d: 11, c: '#ffffff' },
+    { k: 'closet', n: 'Closet', w: 5, d: 6, c: '#ffffff' },
+    { k: 'wash', n: 'Washroom', w: 8, d: 6, c: '#ffffff' }
   ];
   var rooms = [], els = {}, sel = null, nextId = 1, drag = null, pd = null, suppressClick = false, msgT = 0;
 
@@ -160,12 +160,12 @@
     var g = [pr(0, 0, 0), pr(CW, 0, 0), pr(CW, CH, 0), pr(0, CH, 0)];
     rooms.forEach(function (r) {
       var A = [r.x, r.y], B = [r.x + r.w, r.y], C = [r.x + r.w, r.y + r.d], D = [r.x, r.y + r.d], cc = [A, B, C, D];
-      floors.push('<polygon points="' + P(cc.map(function (q) { return pr(q[0], q[1], 0); })) + '" fill="' + r.c + '" stroke="#0B2233" stroke-width=".1"/>');
+      floors.push('<polygon points="' + P(cc.map(function (q) { return pr(q[0], q[1], 0); })) + '" fill="' + r.c + '" stroke="#000" stroke-width=".14"/>');
       [[A, B, 0, -1], [B, C, 1, 0], [C, D, 0, 1], [D, A, -1, 0]].forEach(function (e, k) {   // outward normal (nx, ny) in plan space
         var nx = e[2], ny = e[3], nrot = nx * sy + ny * cy, front = nrot > .001, h = (front ? LOW : WALL) * lift, mxp = (e[0][0] + e[1][0]) / 2, myp = (e[0][1] + e[1][1]) / 2;
         var lightf = .78 + .22 * (nx * -.5 + ny * -.8 > 0 ? 1 : .4) - (front ? 0 : 0);
         var a = pr(e[0][0], e[0][1], 0), b = pr(e[1][0], e[1][1], 0), b2 = pr(e[1][0], e[1][1], h), a2 = pr(e[0][0], e[0][1], h);
-        walls.push({ d: rot(mxp, myp)[1], s: '<polygon points="' + P([a, b, b2, a2]) + '" fill="' + shade(r.c, front ? .98 : (nx ? .9 : .95)) + '" stroke="#0B2233" stroke-width=".1" stroke-linejoin="round"/>' });
+        walls.push({ d: rot(mxp, myp)[1], s: '<polygon points="' + P([a, b, b2, a2]) + '" fill="' + shade(r.c, front ? .97 : (nx ? .82 : .91)) + '" stroke="#000" stroke-width=".14" stroke-linejoin="round"/>' });
       });
       var c0 = pr(r.x + r.w / 2, r.y + r.d / 2, 0), fs = Math.max(.9, Math.min(1.5, Math.min(r.w, r.d) / 5.2));
       if (r.w >= 3.5) labels.push('<text x="' + c0[0].toFixed(2) + '" y="' + (c0[1] + fs * .3).toFixed(2) + '" text-anchor="middle" style="font:600 ' + fs + 'px Inter,sans-serif;fill:#0B2233;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-width:.25px">' + r.n + '</text>');
