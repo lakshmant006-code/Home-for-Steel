@@ -214,3 +214,13 @@ html .hero.intro .bm{animation:introFree 0s 14s forwards}
 .bm-3[hidden]{display:none}
 .bm-lbls{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
 .bm-lbl{position:absolute;transform:translate(-50%,-50%);font:600 12px/1 Inter,system-ui,sans-serif;color:#000;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}
+
+/* staircases, and the opening they make in the floor above */
+.bm-stx{z-index:2;cursor:grab}
+.bm-st-r{fill:#fff;stroke:#000;stroke-width:2px;vector-effect:non-scaling-stroke}
+.bm-st-t{fill:none;stroke:#000;stroke-width:1px;vector-effect:non-scaling-stroke}
+.bm-st-a{fill:none;stroke:#000;stroke-width:1.6px;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.bm-st-n{font:600 .9px Inter,sans-serif;fill:#000;pointer-events:none}
+.bm-stair.sel .bm-st-r,.bm-stair.sel .bm-st-a,.bm-stair.sel .bm-st-t{stroke:#B3152B}
+.bm-open rect{fill:url(#bmHatch);stroke:#000;stroke-width:1.5px;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+.bm-open text{font:600 .85px Inter,sans-serif;fill:#000;paint-order:stroke;stroke:#fff;stroke-width:.25px;pointer-events:none}

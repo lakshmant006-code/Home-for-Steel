@@ -21,10 +21,11 @@
   ];
   var P = window.UBCProject = window.UBCProject || {};                      // the whole project: site, floors, roof and wall style
   P.site = P.site || {}; P.roof = { type: 'gable', mat: 'shingle' }; P.facade = { style: 'lap', color: '#ece7dc' };
-  P.origin = 'scratch'; P.originName = ''; P.edited = false; P.floors = [{ rooms: [], ops: [] }]; P.cur = 0;
+  P.origin = 'scratch'; P.originName = ''; P.edited = false; P.floors = [{ rooms: [], ops: [], stairs: [] }]; P.cur = 0;
   var loading = false;
   function markEdited() { if (!loading) P.edited = true; }
   var ops = [], opEls = {}, selOp = null, nextOp = 1, opDrag = null;
+  var stairs = [], stEls = {}, selSt = null, nextSt = 1, stDrag = null;       // staircases on this floor; the floor above gets an opening the same size
   var rooms = [], els = {}, sel = null, nextId = 1, drag = null, pd = null, suppressClick = false, msgT = 0;
 
   function fmt(n) { return String(Math.round(n * 10) / 10); }
@@ -37,7 +38,9 @@
     door: '<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M3 24H14M32 24H41M14 24V6M14 6A18 18 0 0 1 32 24" fill="none" stroke="#000" stroke-width="2"/></svg>',
     window: '<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M3 15H12M32 15H41" stroke="#000" stroke-width="2"/><rect x="12" y="12" width="20" height="6" fill="#fff" stroke="#000" stroke-width="1.6"/><path d="M12 15H32" stroke="#000" stroke-width="1"/></svg>'
   };
-  function typeOf(k) { return TYPES.concat(COMP).filter(function (t) { return t.k === k; })[0]; }
+  var STAIR = { k: 'stairs', n: 'Stairs', w: 3.5, d: 10, c: '#ffffff', stair: 1 };
+  ICON.stairs = '<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M4 26H12V20H20V14H28V8H36V4" fill="none" stroke="#000" stroke-width="2"/><path d="M36 4V26H4" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="2 2"/></svg>';
+  function typeOf(k) { return TYPES.concat(COMP, [STAIR]).filter(function (t) { return t.k === k; })[0]; }
   function compOf(k) { return COMP.filter(function (t) { return t.k === k; })[0]; }
 
   /* ---------- markup ---------- */
@@ -51,10 +54,10 @@
       return '<button type="button" class="bm-t" data-k="' + t.k + '" aria-label="Add ' + t.n + '"><span class="bm-sw"><i style="width:' + sw + 'px;height:' + sh + 'px;background:' + t.c + '"></i></span><b>' + t.n + '</b><small>' + t.w + ' × ' + t.d + ' ft</small></button>';
     }).join('') + COMP.map(function (t) {
       return '<button type="button" class="bm-t bm-c" data-k="' + t.k + '" aria-label="Add a ' + t.n.toLowerCase() + ' to a wall"><span class="bm-sw">' + ICON[t.k] + '</span><b>' + t.n + '</b><small>' + t.w + ' ft wide</small></button>';
-    }).join('') + '</div></aside><div class="bm-main" id="bmMain">' +
+    }).join('') + '<button type="button" class="bm-t bm-c" data-k="stairs" aria-label="Add a staircase. The floor above gets an opening the same size."><span class="bm-sw">' + ICON.stairs + '</span><b>Stairs</b><small>3.5 × 10 ft</small></button></div></aside><div class="bm-main" id="bmMain">' +
     '<div class="bm-views" role="tablist" aria-label="Plan view"><button type="button" role="tab" class="on" id="bmV2" aria-selected="true">2D plan</button><button type="button" role="tab" id="bmView" aria-selected="false" disabled>3D view</button></div>' +
     '<div class="bm-stage" id="bmStage"><svg id="bmSvg" viewBox="0 0 ' + CW + ' ' + CH + '" role="group" aria-label="Your plan. Drag rooms to attach them to each other.">' +
-    '<defs><pattern id="bmG" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="rgba(46,106,142,.13)" stroke-width=".04"/></pattern>' +
+    '<defs><pattern id="bmHatch" width=".9" height=".9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2=".9" stroke="#000" stroke-width=".07"/></pattern><pattern id="bmG" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="rgba(46,106,142,.13)" stroke-width=".04"/></pattern>' +
     '<pattern id="bmG5" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="rgba(46,106,142,.26)" stroke-width=".06"/></pattern></defs>' +
     '<rect width="' + CW + '" height="' + CH + '" fill="#fff"/><rect width="' + CW + '" height="' + CH + '" fill="url(#bmG)"/><rect width="' + CW + '" height="' + CH + '" fill="url(#bmG5)"/><g id="bmRooms"></g></svg>' +
     '<div id="bm3" class="bm-3" hidden role="img" aria-label="Your plan in 3D. Drag to turn it."></div><p class="bm-empty" id="bmEmpty">Pick a room above to start.<br>Rooms snap together when they touch.</p></div>' +
@@ -144,9 +147,14 @@
   var seams = document.createElementNS(NS, 'g'); seams.setAttribute('pointer-events', 'none'); svg.appendChild(seams);
   var envG = document.createElementNS(NS, 'g'), underG = document.createElementNS(NS, 'g'); envG.setAttribute('pointer-events', 'none'); underG.setAttribute('pointer-events', 'none');
   svg.insertBefore(envG, layer); svg.insertBefore(underG, layer);
+  var openG = document.createElementNS(NS, 'g'), stLayer = document.createElementNS(NS, 'g'); openG.setAttribute('pointer-events', 'none');
+  svg.appendChild(openG); svg.appendChild(stLayer);
   function drawUnder() {                                                     // the floor below, as a faint dashed outline to line things up
-    if (P.cur < 1) { underG.innerHTML = ''; return; }
+    if (P.cur < 1) { underG.innerHTML = ''; openG.innerHTML = ''; return; }
     underG.innerHTML = P.floors[P.cur - 1].rooms.map(function (r) { return '<rect class="bm-under" x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.d + '"/>'; }).join('');
+    openG.innerHTML = (P.floors[P.cur - 1].stairs || []).map(function (s) {      // the stairs below come up through this floor: an opening of the same size
+      return '<g class="bm-open"><rect x="' + s.x + '" y="' + s.y + '" width="' + s.w + '" height="' + s.d + '"/><text x="' + (s.x + s.w / 2) + '" y="' + (s.y + s.d / 2) + '" text-anchor="middle">Stair opening</text></g>';
+    }).join('');
   }
   function envelope(w, d) {                                                  // buildable area on the lot, drawn when it fits the canvas
     if (!(w > 0 && d > 0) || w > CW || d > CH) { envG.innerHTML = ''; return; }
@@ -201,7 +209,7 @@
   var ROOFC = { shingle: 0x4a4a4a, metal: 0xc4c4c4, tile: 0x8c8c8c };            // greys only
   function shade(hex, f) { var n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.max(0, Math.min(255, Math.round(v * f))); }); return 'rgb(' + c.join(',') + ')'; }
   function sched3() { if (!V.on || raf3) return; raf3 = requestAnimationFrame(function () { raf3 = 0; build3(); render3(); }); }
-  function flr(i) { return i === P.cur ? { rooms: rooms, ops: ops } : P.floors[i]; }
+  function flr(i) { if (i === P.cur) return { rooms: rooms, ops: ops, stairs: stairs }; var f = P.floors[i]; if (!f.stairs) f.stairs = []; return f; }
   function allFloors() { var o = []; for (var i = 0; i < P.floors.length; i++) o.push(flr(i)); return o; }
   function bbox(list) { var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; list.forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.d); }); return list.length ? { x0: x0, y0: y0, x1: x1, y1: y1 } : null; }
   function wallSegs(r, e, rs, ext) {                                         // the stretches of one room edge to build: outside walls, plus each shared wall once
@@ -262,6 +270,22 @@
     ['shingle', 'metal', 'tile'].forEach(function (k) { R3.m.roof[k].side = T3.DoubleSide; });
     return true;
   }
+  function subRects(rc, holes) {                                            // a rectangle with openings cut out of it, as the rectangles that are left
+    var out = [rc];
+    holes.forEach(function (h) {
+      var next = [];
+      out.forEach(function (q) {
+        var ix0 = Math.max(q.x0, h.x), ix1 = Math.min(q.x1, h.x + h.w), iy0 = Math.max(q.y0, h.y), iy1 = Math.min(q.y1, h.y + h.d);
+        if (ix1 <= ix0 + 1e-6 || iy1 <= iy0 + 1e-6) { next.push(q); return; }
+        if (iy0 > q.y0) next.push({ x0: q.x0, x1: q.x1, y0: q.y0, y1: iy0 });
+        if (iy1 < q.y1) next.push({ x0: q.x0, x1: q.x1, y0: iy1, y1: q.y1 });
+        if (ix0 > q.x0) next.push({ x0: q.x0, x1: ix0, y0: iy0, y1: iy1 });
+        if (ix1 < q.x1) next.push({ x0: ix1, x1: q.x1, y0: iy0, y1: iy1 });
+      });
+      out = next;
+    });
+    return out;
+  }
   function box(parent, x0, x1, y0, y1, z0, z1, mat, cast) {                  // a box in plan feet: x and y across the plan, z up
     var w = x1 - x0, d = y1 - y0, h = z1 - z0; if (w < .005 || d < .005 || h < .005) return null;
     var g = new T3.BoxGeometry(w, h, d), m = new T3.Mesh(g, mat); m.position.set((x0 + x1) / 2, (z0 + z1) / 2, (y0 + y1) / 2);
@@ -311,9 +335,21 @@
     fls.forEach(function (fl, f) {
       var fg = new T3.Group(); model.add(fg); R3.floors.push({ g: fg, f: f });
       var rs = fl.rooms, os = fl.ops, capG = new T3.Group(); fg.add(capG); R3.scaled.push(capG);
+      var stg = new T3.Group(); fg.add(stg); R3.scaled.push(stg);
+      (fl.stairs || []).forEach(function (s) {                               // steps from this floor up to the next
+        var vert = s.dir === 'n' || s.dir === 's', run = vert ? s.d : s.w, n = Math.max(3, Math.round(run / .9)), tr = run / n, rise = FH / n;
+        for (var i = 1; i <= n; i++) {
+          var a0 = (i - 1) * tr, a1 = i * tr, x0, x1, y0, y1;
+          if (s.dir === 'n') { x0 = s.x; x1 = s.x + s.w; y0 = s.y + s.d - a1; y1 = s.y + s.d - a0; }
+          else if (s.dir === 's') { x0 = s.x; x1 = s.x + s.w; y0 = s.y + a0; y1 = s.y + a1; }
+          else if (s.dir === 'e') { y0 = s.y; y1 = s.y + s.d; x0 = s.x + a0; x1 = s.x + a1; }
+          else { y0 = s.y; y1 = s.y + s.d; x0 = s.x + s.w - a1; x1 = s.x + s.w - a0; }
+          box(stg, x0, x1, y0, y1, 0, i * rise, M.wall);
+        }
+      });
       rs.forEach(function (r) {
         var ex = f === 0 ? .6 : 0, th = f === 0 ? .8 : FH - WALL;            // the base slab sticks out past the walls, like a plinth
-        box(fg, r.x - ex, r.x + r.w + ex, r.y - ex, r.y + r.d + ex, -th, 0, M.slab);
+        subRects({ x0: r.x - ex, x1: r.x + r.w + ex, y0: r.y - ex, y1: r.y + r.d + ex }, f > 0 ? (fls[f - 1].stairs || []) : []).forEach(function (q) { box(fg, q.x0, q.x1, q.y0, q.y1, -th, 0, M.slab); });   // the stairs below come up through here
         if (!ext) R3.rooms.push({ n: r.n, x: r.x + r.w / 2, y: r.y + r.d / 2, f: f, w: r.w });
         if (ext && f < topIdx) box(capG, r.x - .3, r.x + r.w + .3, r.y - .3, r.y + r.d + .3, WALL, WALL + .35, M.slab);
         var A = [r.x, r.y], B = [r.x + r.w, r.y], C = [r.x + r.w, r.y + r.d], D = [r.x, r.y + r.d];
@@ -486,6 +522,90 @@
     op.rid = tg.rid; op.edge = tg.edge; op.o = tg.o; opDrag.moved = true; paintOp(op, get(op.rid)); sched3();
   }
 
+  /* ---------- staircases: they sit on one floor, and the floor above gets an opening of the same size ---------- */
+  var STMIN = 2.5, STMAX = 30;
+  function getSt(id) { for (var i = 0; i < stairs.length; i++) if (stairs[i].id === id) return stairs[i]; return null; }
+  function stHit(a, b) { return a.x < b.x + b.w - EPS && a.x + a.w > b.x + EPS && a.y < b.y + b.d - EPS && a.y + a.d > b.y + EPS; }
+  function stFree(c, ignore) {
+    if (c.x < -EPS || c.y < -EPS || c.x + c.w > CW + EPS || c.y + c.d > CH + EPS) return false;
+    return !stairs.some(function (s) { return s !== ignore && stHit(c, s); });
+  }
+  function mkSt(s) {
+    var g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'bm-stair'); g.setAttribute('data-st', s.id); stLayer.appendChild(g);
+    var h = document.createElement('div'); h.className = 'bm-hit bm-stx'; h.tabIndex = 0; h.setAttribute('role', 'button'); h.setAttribute('data-st', s.id); stage.appendChild(h);
+    stEls[s.id] = { g: g, h: h };
+  }
+  function paintSt(s) {
+    var e = stEls[s.id]; if (!e) return; var vert = s.dir === 'n' || s.dir === 's', run = vert ? s.d : s.w, n = Math.max(3, Math.round(run / .9)), i, d = '';
+    for (i = 1; i < n; i++) { var u = run * i / n; d += vert ? 'M' + s.x + ' ' + (s.y + u) + 'H' + (s.x + s.w) : 'M' + (s.x + u) + ' ' + s.y + 'V' + (s.y + s.d); }
+    var cx = s.x + s.w / 2, cy = s.y + s.d / 2, a, b, hx, hy;                                // an arrow in the direction that goes up
+    if (s.dir === 'n') { a = [cx, s.y + s.d - .8]; b = [cx, s.y + .8]; hx = [[-.5, .7], [.5, .7]]; hy = 0; }
+    else if (s.dir === 's') { a = [cx, s.y + .8]; b = [cx, s.y + s.d - .8]; hx = [[-.5, -.7], [.5, -.7]]; }
+    else if (s.dir === 'e') { a = [s.x + .8, cy]; b = [s.x + s.w - .8, cy]; hx = [[-.7, -.5], [-.7, .5]]; }
+    else { a = [s.x + s.w - .8, cy]; b = [s.x + .8, cy]; hx = [[.7, -.5], [.7, .5]]; }
+    var arrow = 'M' + a[0] + ' ' + a[1] + 'L' + b[0] + ' ' + b[1] + 'M' + (b[0] + hx[0][0]) + ' ' + (b[1] + hx[0][1]) + 'L' + b[0] + ' ' + b[1] + 'L' + (b[0] + hx[1][0]) + ' ' + (b[1] + hx[1][1]);
+    e.g.innerHTML = '<rect class="bm-st-r" x="' + s.x + '" y="' + s.y + '" width="' + s.w + '" height="' + s.d + '"/><path class="bm-st-t" d="' + d + '"/><path class="bm-st-a" d="' + arrow + '"/><text class="bm-st-n" x="' + (a[0] + (vert ? 0 : 0)) + '" y="' + (vert ? (s.dir === 'n' ? s.y + s.d - .1 : s.y + .9) : (cy + 1.7)) + '" text-anchor="middle">UP</text>';
+    e.h.style.left = (s.x / CW * 100) + '%'; e.h.style.top = (s.y / CH * 100) + '%'; e.h.style.width = (s.w / CW * 100) + '%'; e.h.style.height = (s.d / CH * 100) + '%';
+    e.h.setAttribute('aria-label', 'Staircase, ' + fmt(s.w) + ' by ' + fmt(s.d) + ' feet. The floor above gets an opening this size. Arrow keys move it, Delete removes it.');
+    e.g.classList.toggle('sel', selSt === s.id); sched3();
+  }
+  function selectStair(id) {
+    select(null); selSt = id; var s = getSt(id);
+    Object.keys(stEls).forEach(function (k) { stEls[k].g.classList.toggle('sel', +k === id); });
+    selName.textContent = s ? 'Staircase' : 'No room selected';
+    [inW, inD, btnRot, btnDel].forEach(function (x) { x.disabled = !s; }); inW.value = s ? fmt(s.w) : ''; inD.value = s ? fmt(s.d) : '';
+  }
+  function nearEdges(c) {                                                    // a staircase lines up with the walls of the rooms it sits in
+    var x = Math.round(c.x * 2) / 2, y = Math.round(c.y * 2) / 2, bx = 1.01, by = 1.01;
+    rooms.forEach(function (o) {
+      [o.x, o.x + o.w - c.w, o.x + o.w, o.x - c.w].forEach(function (v) { var dd = Math.abs(v - c.x); if (dd < bx) { bx = dd; x = v; } });
+      [o.y, o.y + o.d - c.d, o.y + o.d, o.y - c.d].forEach(function (v) { var dd = Math.abs(v - c.y); if (dd < by) { by = dd; y = v; } });
+    });
+    return { x: Math.max(0, Math.min(CW - c.w, x)), y: Math.max(0, Math.min(CH - c.d, y)) };
+  }
+  function addStairs(at) {
+    if (V.on) set3(false);
+    var w = STAIR.w, d = STAIR.d, c = { w: w, d: d }, cx, cy;
+    if (at) { cx = at.x; cy = at.y; }
+    else { var r = (sel && get(sel)) || rooms[rooms.length - 1]; if (r) { cx = r.x + r.w / 2; cy = r.y + r.d / 2; } else { cx = CW / 2; cy = CH / 2; } }
+    var best = null, bd = 1e9;
+    for (var dy = -20; dy <= 20; dy++) for (var dx = -20; dx <= 20; dx++) {
+      var q = { x: Math.round((cx - w / 2 + dx) * 2) / 2, y: Math.round((cy - d / 2 + dy) * 2) / 2, w: w, d: d };
+      if (!stFree(q, null)) continue; var dist = Math.hypot(dx, dy); if (dist < bd) { bd = dist; best = q; }
+    }
+    if (!best) { msg('No space left for a staircase here.'); return null; }
+    var sn = nearEdges(best); if (stFree({ x: sn.x, y: sn.y, w: w, d: d }, null)) { best.x = sn.x; best.y = sn.y; }
+    var s = { id: nextSt++, x: best.x, y: best.y, w: w, d: d, dir: 'n' };
+    stairs.push(s); mkSt(s); paintSt(s); selectStair(s.id); totals();
+    if (G && !RM) G.from(stEls[s.id].g, { opacity: 0, duration: .35, ease: 'power2.out' });
+    msg(P.floors.length > P.cur + 1 ? 'The floor above now has an opening this size.' : 'Add a floor above: it will get an opening this size.');
+    return s;
+  }
+  function removeStair(id) {
+    var s = getSt(id); if (!s) return; var e = stEls[id];
+    stairs.splice(stairs.indexOf(s), 1); delete stEls[id]; if (e) { if (e.h.parentNode) e.h.parentNode.removeChild(e.h); if (e.g.parentNode) e.g.parentNode.removeChild(e.g); }
+    select(null); totals();
+  }
+  function resizeStair(s, w, d) {
+    var c = { x: Math.min(s.x, CW - w), y: Math.min(s.y, CH - d), w: w, d: d };
+    if (!stFree(c, s)) { msg('That size would overlap another staircase or leave the canvas.'); inW.value = fmt(s.w); inD.value = fmt(s.d); return false; }
+    s.x = c.x; s.y = c.y; s.w = w; s.d = d; paintSt(s); totals(); return true;
+  }
+  function rotateStair(s) {
+    var ord = ['n', 'e', 's', 'w'], nd = ord[(ord.indexOf(s.dir) + 1) % 4], vertNow = s.dir === 'n' || s.dir === 's', vertNext = nd === 'n' || nd === 's';
+    if (vertNow === vertNext) { s.dir = nd; paintSt(s); totals(); return; }                     // a quarter turn swaps width and depth around the centre
+    var w = s.d, d = s.w, c = { x: Math.max(0, Math.min(CW - w, s.x + (s.w - w) / 2)), y: Math.max(0, Math.min(CH - d, s.y + (s.d - d) / 2)), w: w, d: d };
+    c.x = Math.round(c.x * 2) / 2; c.y = Math.round(c.y * 2) / 2;
+    if (!stFree(c, s)) { msg('There is no room to turn it here.'); return; }
+    s.x = c.x; s.y = c.y; s.w = w; s.d = d; s.dir = nd; inW.value = fmt(s.w); inD.value = fmt(s.d); paintSt(s); totals();
+  }
+  function moveStair(e) {
+    var s = stDrag && getSt(stDrag.id); if (!s) return; var p = pt(e);
+    var c = nearEdges({ x: p.x - stDrag.ox, y: p.y - stDrag.oy, w: s.w, d: s.d }); c.w = s.w; c.d = s.d;
+    if (!stFree(c, s) || (c.x === s.x && c.y === s.y)) return;
+    s.x = c.x; s.y = c.y; stDrag.moved = true; paintSt(s);
+  }
+
   /* ---------- drawing a room ---------- */
   function mk(r) {
     var g = document.createElementNS(NS, 'g');
@@ -516,12 +636,13 @@
   function totals() {
     var area = Math.round(rooms.reduce(function (s, r) { return s + r.w * r.d; }, 0));
     var nd = ops.filter(function (q) { return q.k === 'door'; }).length, nw = ops.length - nd;
-    tot.textContent = rooms.length ? rooms.length + (rooms.length > 1 ? ' rooms' : ' room') + ' · ' + area.toLocaleString() + ' sq ft' + (nd ? ' · ' + nd + (nd > 1 ? ' doors' : ' door') : '') + (nw ? ' · ' + nw + (nw > 1 ? ' windows' : ' window') : '') : 'No rooms yet';
+    tot.textContent = rooms.length ? rooms.length + (rooms.length > 1 ? ' rooms' : ' room') + ' · ' + area.toLocaleString() + ' sq ft' + (nd ? ' · ' + nd + (nd > 1 ? ' doors' : ' door') : '') + (nw ? ' · ' + nw + (nw > 1 ? ' windows' : ' window') : '') + (stairs.length ? ' · ' + stairs.length + (stairs.length > 1 ? ' staircases' : ' staircase') : '') : 'No rooms yet';
     var any = allFloors().some(function (f) { return f.rooms.length; });
     empty.hidden = rooms.length > 0 || V.on; btnView.disabled = !any; if (!any && V.on) set3(false); sched3(); markEdited(); renderFloors(); root.dispatchEvent(new CustomEvent('bmchange')); btnClr.disabled = !rooms.length; btnReq.disabled = !rooms.length;
   }
   function select(id) {
     sel = id; if (selOp) { selOp = null; Object.keys(opEls).forEach(function (k) { opEls[k].g.classList.remove('sel'); }); }
+    if (selSt) { selSt = null; Object.keys(stEls).forEach(function (k) { stEls[k].g.classList.remove('sel'); }); }
     rooms.forEach(function (r) { els[r.id].g.classList.toggle('sel', r.id === id); });
     var r = id ? get(id) : null;
     selName.textContent = r ? r.n : 'No room selected';
@@ -538,6 +659,7 @@
   /* ---------- add, move, resize, remove ---------- */
   function addType(k, at, nofly) {
     if (compOf(k)) return addComp(k, at);
+    if (k === 'stairs') return addStairs(at);
     var t = typeOf(k); if (!t) return null;
     if (V.on) set3(false);
     var spot;
@@ -579,18 +701,22 @@
 
   /* ---------- the size boxes ---------- */
   function onSize() {
+    if (selSt) {
+      var s = getSt(selSt), sw = parseFloat(inW.value), sd = parseFloat(inD.value); if (!s || !(sw >= STMIN && sw <= STMAX && sd >= STMIN && sd <= STMAX)) return;
+      if (Math.abs(sw - s.w) < EPS && Math.abs(sd - s.d) < EPS) return; resizeStair(s, sw, sd); return;
+    }
     var r = sel && get(sel); if (!r) return;
     var w = parseFloat(inW.value), d = parseFloat(inD.value);
     if (!(w >= MIN && w <= MAX && d >= MIN && d <= MAX)) return;             // wait until the typed number is valid
     if (Math.abs(w - r.w) < EPS && Math.abs(d - r.d) < EPS) return;
     resizeTo(r, w, d, false);
   }
-  function clampBox(inp) { var v = parseFloat(inp.value); if (isNaN(v)) { var r = sel && get(sel); if (r) inp.value = fmt(inp === inW ? r.w : r.d); return; } inp.value = fmt(Math.max(MIN, Math.min(MAX, v))); onSize(); }
+  function clampBox(inp) { var v = parseFloat(inp.value); if (selSt) { var s = getSt(selSt); if (s && isNaN(v)) { inp.value = fmt(inp === inW ? s.w : s.d); return; } if (s) { inp.value = fmt(Math.max(STMIN, Math.min(STMAX, v))); onSize(); } return; } if (isNaN(v)) { var r = sel && get(sel); if (r) inp.value = fmt(inp === inW ? r.w : r.d); return; } inp.value = fmt(Math.max(MIN, Math.min(MAX, v))); onSize(); }
   inW.addEventListener('input', onSize); inD.addEventListener('input', onSize);
   inW.addEventListener('change', function () { clampBox(inW); }); inD.addEventListener('change', function () { clampBox(inD); });
-  btnRot.addEventListener('click', function () { var r = sel && get(sel); if (r && resizeTo(r, r.d, r.w, true)) { inW.value = fmt(r.w); inD.value = fmt(r.d); } });
-  btnDel.addEventListener('click', function () { if (selOp) removeOp(selOp); else if (sel) removeRoom(sel); });
-  btnClr.addEventListener('click', function () { select(null); wipe(); rooms = []; ops = []; P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops; totals(); msg('Cleared this floor.'); });
+  btnRot.addEventListener('click', function () { if (selSt) { var ss = getSt(selSt); if (ss) rotateStair(ss); return; } var r = sel && get(sel); if (r && resizeTo(r, r.d, r.w, true)) { inW.value = fmt(r.w); inD.value = fmt(r.d); } });
+  btnDel.addEventListener('click', function () { if (selSt) removeStair(selSt); else if (selOp) removeOp(selOp); else if (sel) removeRoom(sel); });
+  btnClr.addEventListener('click', function () { select(null); wipe(); rooms = []; ops = []; stairs = []; P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops; P.floors[P.cur].stairs = stairs; totals(); msg('Cleared this floor.'); });
   btnReq.addEventListener('click', function () {
     if (!rooms.length) return;
     var area = Math.round(rooms.reduce(function (s, r) { return s + r.w * r.d; }, 0));
@@ -601,10 +727,12 @@
 
   /* ---------- dragging a placed room ---------- */
   stage.addEventListener('pointerdown', function (e) {
+    var sh = e.target.closest && e.target.closest('.bm-stx');
+    if (sh) { var st0 = getSt(+sh.getAttribute('data-st')); if (!st0 || e.button > 0) return; selectStair(st0.id); var pp = pt(e); stDrag = { id: st0.id, ox: pp.x - st0.x, oy: pp.y - st0.y, moved: false }; try { sh.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); return; }
     var oh = e.target.closest && e.target.closest('.bm-op');
     if (oh) { var op = getOp(+oh.getAttribute('data-op')); if (!op || e.button > 0) return; selectOp(op.id); opDrag = { op: op, moved: false }; try { oh.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); return; }
     var g = e.target.closest && e.target.closest('.bm-hit');
-    if (!g) { if (sel || selOp) select(null); return; }
+    if (!g) { if (sel || selOp || selSt) select(null); return; }
     if (e.button > 0) return;
     var id = +g.getAttribute('data-id'), r = get(id); if (!r) return;
     select(id);
@@ -613,6 +741,7 @@
     e.preventDefault();
   });
   stage.addEventListener('pointermove', function (e) {
+    if (stDrag) { moveStair(e); return; }
     if (opDrag) { moveOp(e); return; }
     if (!drag) return;
     var r = get(drag.id); if (!r) return;
@@ -624,6 +753,7 @@
     els[r.id].g.classList.toggle('bad', !free(r, r.id));
   });
   function endDrag() {
+    if (stDrag) { if (stDrag.moved) { markEdited(); root.dispatchEvent(new CustomEvent('bmchange')); } stDrag = null; return; }
     if (opDrag) { if (opDrag.moved) markEdited(); opDrag = null; return; }
     if (!drag) return;
     magG.innerHTML = '';
@@ -637,6 +767,16 @@
   }
   stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
   stage.addEventListener('keydown', function (e) {                           // keyboard: arrows move the focused room, Delete removes it
+    var sg0 = e.target.closest && e.target.closest('.bm-stx');
+    if (sg0) {
+      var s2 = getSt(+sg0.getAttribute('data-st')); if (!s2) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectStair(s2.id); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeStair(s2.id); return; }
+      var sx = 0, sy = 0, stp = e.shiftKey ? 5 : 1;
+      if (e.key === 'ArrowLeft') sx = -stp; else if (e.key === 'ArrowRight') sx = stp; else if (e.key === 'ArrowUp') sy = -stp; else if (e.key === 'ArrowDown') sy = stp; else return;
+      e.preventDefault(); var cc = { x: Math.max(0, Math.min(CW - s2.w, s2.x + sx)), y: Math.max(0, Math.min(CH - s2.d, s2.y + sy)), w: s2.w, d: s2.d };
+      if (stFree(cc, s2)) { s2.x = cc.x; s2.y = cc.y; paintSt(s2); markEdited(); } return;
+    }
     var og = e.target.closest && e.target.closest('.bm-op');
     if (og) {
       var oo = getOp(+og.getAttribute('data-op')); if (!oo) return;
@@ -689,7 +829,7 @@
       pd.tx = e.clientX; pd.ty = e.clientY; pd.attached = false; magG.innerHTML = '';
       var tt = typeOf(pd.k), br = svg.getBoundingClientRect();
       if (!(G && !RM)) { pd.ghost.style.left = e.clientX + 'px'; pd.ghost.style.top = e.clientY + 'px'; }
-      if (tt && !tt.comp && e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom) {
+      if (tt && !tt.comp && !tt.stair && e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom) {
         var q = pt(e), s = magnet({ x: q.x - tt.w / 2, y: q.y - tt.d / 2, w: tt.w, d: tt.d }, 0);
         showMag({ id: 0, w: tt.w, d: tt.d }, s);
         if (s.attached) {                                                    // the tile jumps onto the edge it is pulled to
@@ -715,23 +855,25 @@
   function wipe() {                                                          // take the current floor off the canvas
     rooms.forEach(function (r) { var e = els[r.id]; if (e) { rm(e.g); rm(e.h); } });
     ops.forEach(function (q) { var e = opEls[q.id]; if (e) { rm(e.g); rm(e.h); } });
+    stairs.forEach(function (s) { var e = stEls[s.id]; if (e) { rm(e.g); rm(e.h); } }); stEls = {}; selSt = null;
     els = {}; opEls = {}; seams.innerHTML = ''; sel = null; selOp = null;
   }
   function build(i) {                                                        // put floor i on the canvas
-    P.cur = i; rooms = P.floors[i].rooms; ops = P.floors[i].ops; els = {}; opEls = {};
+    P.cur = i; rooms = P.floors[i].rooms; ops = P.floors[i].ops; if (!P.floors[i].stairs) P.floors[i].stairs = []; stairs = P.floors[i].stairs; els = {}; opEls = {}; stEls = {};
     rooms.forEach(function (r) { mk(r); paint(r); });
     ops.forEach(function (q) { mkOp(q); var rr = get(q.rid); if (rr) paintOp(q, rr); });
+    stairs.forEach(function (s) { mkSt(s); paintSt(s); });
     drawUnder(); select(null);
   }
   function switchFloor(i) {
     if (i === P.cur || !P.floors[i]) return;
-    loading = true; select(null); P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops; wipe(); build(i); totals(); loading = false;
+    loading = true; select(null); P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops; P.floors[P.cur].stairs = stairs; wipe(); build(i); totals(); loading = false;
     if (G && !RM) G.from(stage, { opacity: .55, duration: .35, ease: 'power2.out' });
   }
   function addFloor(copy) {
     if (P.floors.length >= 4) { msg('Up to 4 floors.'); return; }
-    P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops;
-    var nf = { rooms: [], ops: [] };
+    P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops; P.floors[P.cur].stairs = stairs;
+    var nf = { rooms: [], ops: [], stairs: [] };
     if (copy) {
       var map = {}; rooms.forEach(function (r) { var c = {}; for (var k in r) c[k] = r[k]; c.id = nextId++; map[r.id] = c.id; nf.rooms.push(c); });
       ops.forEach(function (q) { var c = {}; for (var k in q) c[k] = q[k]; c.id = nextOp++; c.rid = map[q.rid]; nf.ops.push(c); });
@@ -758,10 +900,10 @@
 
   /* load a whole plan: floors of rooms (in feet) with doors and windows given as points that snap to the nearest wall */
   function loadPlan(plan) {
-    loading = true; select(null); wipe(); nextId = 1; nextOp = 1;
+    loading = true; select(null); wipe(); nextId = 1; nextOp = 1; nextSt = 1;
     var fl = [], skipped = 0, kept = 0;
     (plan.floors || []).forEach(function (f) {
-      var fr = { rooms: [], ops: [] };
+      var fr = { rooms: [], ops: [], stairs: [] };
       (f.rooms || []).slice().sort(function (a, b) { return b.w * b.d - a.w * a.d; }).forEach(function (q) {
         var w = Math.round(q.w * 2) / 2, d = Math.round(q.d * 2) / 2, x = Math.round(q.x * 2) / 2, y = Math.round(q.y * 2) / 2, c = { x: x, y: y, w: w, d: d };
         if (w < MIN || d < MIN || w > MAX || d > MAX || x < 0 || y < 0 || x + w > CW + EPS || y + d > CH + EPS || fr.rooms.some(function (o) { return hit(c, o); })) { skipped++; return; }
@@ -773,9 +915,10 @@
         if (!tg || clash(tg, w, null, fr.ops)) return;
         fr.ops.push({ id: nextOp++, k: o.k, rid: tg.rid, edge: tg.edge, o: tg.o, w: w });
       });
+      (f.stairs || []).forEach(function (s) { var c = { x: s.x, y: s.y, w: s.w || 3.5, d: s.d || 10 }; if (c.x >= 0 && c.y >= 0 && c.x + c.w <= CW && c.y + c.d <= CH && !fr.stairs.some(function (q) { return stHit(c, q); })) fr.stairs.push({ id: nextSt++, x: c.x, y: c.y, w: c.w, d: c.d, dir: s.dir || 'n' }); });
       fl.push(fr);
     });
-    if (!fl.length) fl = [{ rooms: [], ops: [] }];
+    if (!fl.length) fl = [{ rooms: [], ops: [], stairs: [] }];
     P.floors = fl; P.origin = plan.origin || 'plan'; P.originName = plan.name || '';
     build(0); totals(); P.edited = false; loading = false;
     if (G && !RM) G.from(layer, { opacity: 0, duration: .5, ease: 'power2.out' });
@@ -784,7 +927,7 @@
   function summary() {
     var fl = allFloors().map(function (f, i) {
       var a = 0, nd = 0; f.rooms.forEach(function (r) { a += r.w * r.d; }); f.ops.forEach(function (q) { if (q.k === 'door') nd++; });
-      return { name: 'Floor ' + (i + 1), rooms: f.rooms.length, area: Math.round(a), doors: nd, windows: f.ops.length - nd, names: f.rooms.map(function (r) { return r.n; }) };
+      return { name: 'Floor ' + (i + 1), rooms: f.rooms.length, area: Math.round(a), doors: nd, windows: f.ops.length - nd, stairs: (f.stairs || []).length, names: f.rooms.map(function (r) { return r.n; }) };
     });
     var every = []; allFloors().forEach(function (f) { every = every.concat(f.rooms); }); var bb = bbox(every), tot = 0; fl.forEach(function (f) { tot += f.area; });
     var g = P.floors.length ? flr(0).rooms : [], ga = 0; g.forEach(function (r) { ga += r.w * r.d; });
@@ -792,7 +935,7 @@
   }
 
   function serialize() {
-    P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops;
+    P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops; P.floors[P.cur].stairs = stairs;
     return { v: 1, floors: P.floors, site: P.site, roof: P.roof, facade: P.facade, origin: P.origin, originName: P.originName, edited: P.edited };
   }
   function restore(d) {                                                      // put a saved project back on the canvas
@@ -800,7 +943,8 @@
     loading = true; select(null); wipe();
     var mr = 0, mo = 0; d.floors.forEach(function (f) { (f.rooms || []).forEach(function (r) { mr = Math.max(mr, r.id); }); (f.ops || []).forEach(function (q) { mo = Math.max(mo, q.id); }); });
     nextId = mr + 1; nextOp = mo + 1;
-    P.floors = d.floors.map(function (f) { return { rooms: f.rooms || [], ops: f.ops || [] }; });
+    P.floors = d.floors.map(function (f) { return { rooms: f.rooms || [], ops: f.ops || [], stairs: f.stairs || [] }; });
+    var ms = 0; P.floors.forEach(function (f) { f.stairs.forEach(function (s) { ms = Math.max(ms, s.id); }); }); nextSt = ms + 1;
     P.roof = d.roof || P.roof; P.facade = d.facade || P.facade; P.origin = d.origin || 'scratch'; P.originName = d.originName || '';
     build(0); totals(); P.edited = !!d.edited; loading = false; return true;
   }

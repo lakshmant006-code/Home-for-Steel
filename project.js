@@ -23,6 +23,7 @@
       openings: [{ k: 'door', x: 8, y: 0 }, { k: 'window', x: 22, y: 0 }, { k: 'window', x: 33, y: 0 }, { k: 'window', x: 0, y: 21 }, { k: 'window', x: 26, y: 25 }] }] },
     { name: 'Two storeys, 3 bedrooms', floors: [
       { rooms: [{ n: 'Living area', x: 0, y: 0, w: 16, d: 14 }, { n: 'Kitchen', x: 16, y: 0, w: 12, d: 11 }, { n: 'Dining', x: 28, y: 0, w: 11, d: 11 }, { n: 'Washroom', x: 16, y: 11, w: 8, d: 6 }],
+        stairs: [{ x: 24, y: 0.5, w: 3.5, d: 10, dir: 'n' }],
         openings: [{ k: 'door', x: 8, y: 14 }, { k: 'window', x: 22, y: 0 }, { k: 'window', x: 33, y: 0 }, { k: 'window', x: 0, y: 7 }] },
       { rooms: [{ n: 'Bedroom 1', x: 0, y: 0, w: 13, d: 14 }, { n: 'Bedroom 2', x: 13, y: 0, w: 11, d: 11 }, { n: 'Bedroom 3', x: 24, y: 0, w: 11, d: 11 }, { n: 'Washroom', x: 13, y: 11, w: 8, d: 6 }, { n: 'Closet', x: 21, y: 11, w: 5, d: 6 }],
         openings: [{ k: 'window', x: 6, y: 0 }, { k: 'window', x: 18, y: 0 }, { k: 'window', x: 29, y: 0 }, { k: 'window', x: 0, y: 8 }] }] }
@@ -203,7 +204,7 @@
     rows.push(['Started from', P.origin === 'upload' ? 'A plan you uploaded' + (P.originName ? ' (' + esc(P.originName) + ')' : '') : P.origin === 'plan' ? esc(P.originName || 'A ready plan') : 'Drawn from scratch']);
     if (s.addr || s.parcel) rows.push(['Site', esc([s.addr, s.parcel ? 'Parcel ' + s.parcel : ''].filter(Boolean).join(' · '))]);
     if (f.env) rows.push(['Lot', s.lw + ' × ' + s.ld + ' ft, buildable ' + Math.round(f.env.w) + ' × ' + Math.round(f.env.d) + ' ft' + (f.ok === false ? ' <span class="pj-bad">(plan does not fit)</span>' : '')]);
-    sm.floors.forEach(function (fl) { rows.push([fl.name, fl.rooms + (fl.rooms === 1 ? ' room' : ' rooms') + ' · ' + num(fl.area) + ' sq ft · ' + fl.doors + (fl.doors === 1 ? ' door' : ' doors') + ' · ' + fl.windows + (fl.windows === 1 ? ' window' : ' windows')]); });
+    sm.floors.forEach(function (fl) { rows.push([fl.name, fl.rooms + (fl.rooms === 1 ? ' room' : ' rooms') + ' · ' + num(fl.area) + ' sq ft · ' + fl.doors + (fl.doors === 1 ? ' door' : ' doors') + ' · ' + fl.windows + (fl.windows === 1 ? ' window' : ' windows') + (fl.stairs ? ' · ' + fl.stairs + (fl.stairs === 1 ? ' staircase' : ' staircases') : '')]); });
     rows.push(['Total area', num(sm.area) + ' sq ft' + (s.target ? ' (target ' + num(s.target) + ')' : '')]);
     var rn = ROOFS.filter(function (x) { return x[0] === P.roof.type; })[0][1], mn = MATS.filter(function (x) { return x[0] === P.roof.mat; })[0][1], wn = WALLS.filter(function (x) { return x[0] === P.facade.style; })[0][1];
     rows.push(['Roof', rn + ', ' + mn.toLowerCase()]); rows.push(['Walls', wn]);
