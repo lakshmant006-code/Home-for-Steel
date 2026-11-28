@@ -208,3 +208,9 @@ html .hero.intro .htop{position:relative;width:auto;height:auto;margin:0 auto;pa
 html .hero.intro h1{max-width:17ch;margin:0 auto;text-align:center;font-size:clamp(2.4rem,6.4vw,5.6rem)!important;line-height:1.04!important;letter-spacing:-.04em!important}
 @keyframes introFree{to{position:static;left:auto;visibility:visible;opacity:1;pointer-events:auto}}
 html .hero.intro .bm{animation:introFree 0s 14s forwards}
+
+/* 3D: white faces, black edges, labels laid over the floor */
+.bm-3{overflow:hidden;background:#f7f8f9}
+.bm-3[hidden]{display:none}
+.bm-lbls{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.bm-lbl{position:absolute;transform:translate(-50%,-50%);font:600 12px/1 Inter,system-ui,sans-serif;color:#000;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}

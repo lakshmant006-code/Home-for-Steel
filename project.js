@@ -75,7 +75,7 @@
   stage.appendChild(ent);
 
   var roof = document.createElement('section'); roof.className = 'pj-pane pj-roof'; roof.id = 'pjRoof'; roof.setAttribute('aria-label', 'Roof and elevation');
-  var ROOFS = [['gable', 'Gable'], ['hip', 'Hip'], ['shed', 'Shed'], ['flat', 'Flat']], MATS = [['shingle', 'Shingle'], ['metal', 'Metal'], ['tile', 'Clay tile']];
+  var ROOFS = [['gable', 'Gable'], ['hip', 'Hip'], ['shed', 'Shed'], ['flat', 'Flat']], MATS = [['shingle', 'Shingle'], ['metal', 'Metal'], ['tile', 'Tile']];
   var WALLS = [['lap', 'Lap siding'], ['batten', 'Board and batten'], ['brick', 'Brick'], ['stucco', 'Stucco'], ['metal', 'Metal panel']];
   var COLORS = [['#ece7dc', 'Warm white'], ['#d8c7a5', 'Sand'], ['#b8c4ae', 'Sage'], ['#9fb1c2', 'Slate blue'], ['#6e747b', 'Charcoal'], ['#a5553f', 'Brick red']];
   function opts(key, list, cur) { return '<div class="pj-opts" data-k="' + key + '" role="group">' + list.map(function (o) { return '<button type="button" data-v="' + o[0] + '" class="' + (o[0] === cur ? 'on' : '') + '" aria-pressed="' + (o[0] === cur) + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
@@ -84,7 +84,6 @@
     '<div class="pj-row"><span class="pj-l">Roof shape</span>' + opts('roof', ROOFS, P.roof.type) + '</div>' +
     '<div class="pj-row"><span class="pj-l">Roof material</span>' + opts('mat', MATS, P.roof.mat) + '</div>' +
     '<div class="pj-row"><span class="pj-l">Wall style</span>' + opts('style', WALLS, P.facade.style) + '</div>' +
-    '<div class="pj-row"><span class="pj-l">Wall colour</span><div class="pj-opts pj-colors" data-k="color" role="group">' + COLORS.map(function (c) { return '<button type="button" data-v="' + c[0] + '" class="pj-sw' + (c[0] === P.facade.color ? ' on' : '') + '" style="background:' + c[0] + '" aria-label="' + c[1] + '" title="' + c[1] + '"></button>'; }).join('') + '</div></div>' +
     '<p class="pj-note">This is a simplified model of the roof over your top floor, to help you choose. Our engineers detail the real roof framing.</p>' +
     '<div class="pj-act"><button type="button" class="skb" data-go="plan">Back to the plan</button><button type="button" class="btn" data-go="submit">Review and submit</button></div>';
   main.appendChild(roof);
@@ -207,7 +206,7 @@
     sm.floors.forEach(function (fl) { rows.push([fl.name, fl.rooms + (fl.rooms === 1 ? ' room' : ' rooms') + ' · ' + num(fl.area) + ' sq ft · ' + fl.doors + (fl.doors === 1 ? ' door' : ' doors') + ' · ' + fl.windows + (fl.windows === 1 ? ' window' : ' windows')]); });
     rows.push(['Total area', num(sm.area) + ' sq ft' + (s.target ? ' (target ' + num(s.target) + ')' : '')]);
     var rn = ROOFS.filter(function (x) { return x[0] === P.roof.type; })[0][1], mn = MATS.filter(function (x) { return x[0] === P.roof.mat; })[0][1], wn = WALLS.filter(function (x) { return x[0] === P.facade.style; })[0][1];
-    rows.push(['Roof', rn + ', ' + mn.toLowerCase()]); rows.push(['Walls', wn + ' in ' + COLORS.filter(function (x) { return x[0] === P.facade.color; })[0][1].toLowerCase()]);
+    rows.push(['Roof', rn + ', ' + mn.toLowerCase()]); rows.push(['Walls', wn]);
     var cr = '';
     if (P.origin === 'upload') cr = unchanged
       ? '<div class="pj-warn" id="pjCR"><b>You have not changed this plan.</b><p>It was digitized from a plan you uploaded. Plans drawn by someone else, or copied from the internet, may be protected by copyright. Change it to make it your own, or confirm below. Using it is your responsibility.</p><label class="pj-check"><input type="checkbox" id="pjOwn"> I drew this plan, or I have the right to use it, and I take responsibility for any copyright issue.</label></div>'
@@ -238,7 +237,7 @@
     }, 400);
   }
   function syncRoofUi() {
-    [['roof', P.roof.type], ['mat', P.roof.mat], ['style', P.facade.style], ['color', P.facade.color]].forEach(function (g) {
+    [['roof', P.roof.type], ['mat', P.roof.mat], ['style', P.facade.style]].forEach(function (g) {
       $$('#pjRoof .pj-opts[data-k="' + g[0] + '"] button').forEach(function (b) { var on = b.getAttribute('data-v') === g[1]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     });
   }
