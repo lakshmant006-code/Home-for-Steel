@@ -35,17 +35,17 @@
     '<defs><pattern id="bmG" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="rgba(46,106,142,.13)" stroke-width=".04"/></pattern>' +
     '<pattern id="bmG5" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="rgba(46,106,142,.26)" stroke-width=".06"/></pattern></defs>' +
     '<rect width="' + CW + '" height="' + CH + '" fill="#fff"/><rect width="' + CW + '" height="' + CH + '" fill="url(#bmG)"/><rect width="' + CW + '" height="' + CH + '" fill="url(#bmG5)"/><g id="bmRooms"></g></svg>' +
-    '<p class="bm-empty" id="bmEmpty">Pick a room above to start.<br>Rooms snap together when they touch.</p></div>' +
+    '<svg id="bm3" class="bm-3" viewBox="0 0 70 42" hidden role="img" aria-label="Your plan in 3D. Drag to turn it."></svg><p class="bm-empty" id="bmEmpty">Pick a room above to start.<br>Rooms snap together when they touch.</p></div>' +
     '<div class="bm-edit"><div class="bm-sel" id="bmSelName">No room selected</div>' +
     '<label>Width <input id="bmW" type="number" min="' + MIN + '" max="' + MAX + '" step="0.5" disabled> ft</label>' +
     '<label>Depth <input id="bmD" type="number" min="' + MIN + '" max="' + MAX + '" step="0.5" disabled> ft</label>' +
     '<button type="button" class="skb" id="bmRot" disabled>Rotate</button><button type="button" class="skb" id="bmDel" disabled>Remove</button></div>' +
     '<div class="bm-foot"><span class="bm-tot" id="bmTot">No rooms yet</span><span class="bm-msg" id="bmMsg" role="status"></span>' +
-    '<span class="bm-act"><button type="button" class="skb" id="bmClear" disabled>Clear</button><button type="button" class="btn" id="bmReq" disabled>Request this plan</button></span></div>';
+    '<span class="bm-act"><button type="button" class="skb" id="bmView" aria-pressed="false">View in 3D</button><button type="button" class="skb" id="bmClear" disabled>Clear</button><button type="button" class="btn" id="bmReq" disabled>Request this plan</button></span></div>';
 
   function $(s) { return root.querySelector(s); }
   var svg = $('#bmSvg'), layer = $('#bmRooms'), stage = $('#bmStage'), pal = $('#bmPal'), empty = $('#bmEmpty'),
-    inW = $('#bmW'), inD = $('#bmD'), btnRot = $('#bmRot'), btnDel = $('#bmDel'), btnClr = $('#bmClear'), btnReq = $('#bmReq'), selName = $('#bmSelName'), tot = $('#bmTot'), msgEl = $('#bmMsg');
+    inW = $('#bmW'), inD = $('#bmD'), btnRot = $('#bmRot'), btnDel = $('#bmDel'), btnClr = $('#bmClear'), btnReq = $('#bmReq'), selName = $('#bmSelName'), tot = $('#bmTot'), msgEl = $('#bmMsg'), s3 = $('#bm3'), btnView = $('#bmView');
 
   function msg(t) { msgEl.textContent = t; clearTimeout(msgT); msgT = setTimeout(function () { msgEl.textContent = ''; }, 3600); }
   function pt(e) { var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; var m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; }
@@ -139,6 +139,55 @@
     });
   }
 
+  /* ---------- 3D view: the same rooms, raised into a cut-away model you can turn ---------- */
+  var V = { on: false, yaw: .62, pitch: 90, ready: false }, WALL = 9, LOW = 1.2, raf3 = 0;
+  function shade(hex, f) { var n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.max(0, Math.min(255, Math.round(v * f))); }); return 'rgb(' + c.join(',') + ')'; }
+  function sched3() { if (!V.on || raf3) return; raf3 = requestAnimationFrame(function () { raf3 = 0; draw3(); }); }
+  function draw3() {
+    var cy = Math.cos(V.yaw), sy = Math.sin(V.yaw), ph = V.pitch * Math.PI / 180, sp = Math.sin(ph), cp = Math.cos(ph), mx = 0, my = 0, i;
+    var lift = Math.min(1, (90 - V.pitch) / 35);                             // walls rise while the view tilts
+    var cxm = CW / 2, cym = CH / 2;
+    if (rooms.length) { var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; rooms.forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.d); }); cxm = (x0 + x1) / 2; cym = (y0 + y1) / 2; mx = Math.hypot(x1 - x0, y1 - y0) / 2; }
+    var rad = Math.max(14, mx + 4);
+    function rot(x, y) { var dx = x - cxm, dy = y - cym; return [dx * cy - dy * sy, dx * sy + dy * cy]; }
+    function pr(x, y, z) { var q = rot(x, y); return [q[0], q[1] * sp - z * cp, q[1]]; }
+    var R2 = rad * 1.0, vw = 2 * R2 * (CW / CH) / 1, vh = 2 * R2;
+    var vbh = 2 * R2 * .78, vbw = vbh * (CW / CH);
+    s3.setAttribute('viewBox', (-vbw / 2) + ' ' + (-vbh / 2 - 1.5) + ' ' + vbw + ' ' + vbh);
+    var out = '', floors = [], walls = [], labels = [];
+    function P(a) { return a.map(function (q) { return q[0].toFixed(2) + ',' + q[1].toFixed(2); }).join(' '); }
+    var g = [pr(0, 0, 0), pr(CW, 0, 0), pr(CW, CH, 0), pr(0, CH, 0)];
+    rooms.forEach(function (r) {
+      var A = [r.x, r.y], B = [r.x + r.w, r.y], C = [r.x + r.w, r.y + r.d], D = [r.x, r.y + r.d], cc = [A, B, C, D];
+      floors.push('<polygon points="' + P(cc.map(function (q) { return pr(q[0], q[1], 0); })) + '" fill="' + r.c + '" stroke="#0B2233" stroke-width=".1"/>');
+      [[A, B, 0, -1], [B, C, 1, 0], [C, D, 0, 1], [D, A, -1, 0]].forEach(function (e, k) {   // outward normal (nx, ny) in plan space
+        var nx = e[2], ny = e[3], nrot = nx * sy + ny * cy, front = nrot > .001, h = (front ? LOW : WALL) * lift, mxp = (e[0][0] + e[1][0]) / 2, myp = (e[0][1] + e[1][1]) / 2;
+        var lightf = .78 + .22 * (nx * -.5 + ny * -.8 > 0 ? 1 : .4) - (front ? 0 : 0);
+        var a = pr(e[0][0], e[0][1], 0), b = pr(e[1][0], e[1][1], 0), b2 = pr(e[1][0], e[1][1], h), a2 = pr(e[0][0], e[0][1], h);
+        walls.push({ d: rot(mxp, myp)[1], s: '<polygon points="' + P([a, b, b2, a2]) + '" fill="' + shade(r.c, front ? .98 : (nx ? .9 : .95)) + '" stroke="#0B2233" stroke-width=".1" stroke-linejoin="round"/>' });
+      });
+      var c0 = pr(r.x + r.w / 2, r.y + r.d / 2, 0), fs = Math.max(.9, Math.min(1.5, Math.min(r.w, r.d) / 5.2));
+      if (r.w >= 3.5) labels.push('<text x="' + c0[0].toFixed(2) + '" y="' + (c0[1] + fs * .3).toFixed(2) + '" text-anchor="middle" style="font:600 ' + fs + 'px Inter,sans-serif;fill:#0B2233;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-width:.25px">' + r.n + '</text>');
+    });
+    walls.sort(function (p, q) { return p.d - q.d; });
+    out += floors.join('') + walls.map(function (w) { return w.s; }).join('') + labels.join('');
+    s3.innerHTML = out;
+  }
+  function set3(on) {
+    if (on === V.on) return; V.on = on; btnView.textContent = on ? 'Back to plan' : 'View in 3D'; btnView.setAttribute('aria-pressed', on ? 'true' : 'false');
+    stage.classList.toggle('is3', on);
+    if (on) { select(null); s3.removeAttribute('hidden'); V.pitch = 90; V.yaw = 0; empty.hidden = true; draw3(); }
+    else { empty.hidden = rooms.length > 0; }
+    var to = on ? { pitch: 52, yaw: .62 } : { pitch: 90, yaw: 0 };
+    if (G && !RM) { G.killTweensOf(V); G.to(V, { pitch: to.pitch, yaw: to.yaw, duration: 1.1, ease: 'power3.inOut', onUpdate: draw3, onComplete: function () { if (!on) s3.setAttribute('hidden', ''); else draw3(); } }); }
+    else { V.pitch = to.pitch; V.yaw = to.yaw; if (!on) s3.setAttribute('hidden', ''); else draw3(); }
+  }
+  btnView.addEventListener('click', function () { set3(!stage.classList.contains('is3')); });
+  var turn = null;
+  s3.addEventListener('pointerdown', function (e) { turn = { x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch }; G && G.killTweensOf(V); try { s3.setPointerCapture(e.pointerId); } catch (x) {} });
+  s3.addEventListener('pointermove', function (e) { if (!turn) return; V.yaw = turn.yaw + (e.clientX - turn.x) * .008; V.pitch = Math.max(30, Math.min(80, turn.pitch - (e.clientY - turn.y) * .3)); draw3(); });
+  s3.addEventListener('pointerup', function () { turn = null; }); s3.addEventListener('pointercancel', function () { turn = null; });
+
   /* ---------- drawing a room ---------- */
   function mk(r) {
     var g = document.createElementNS(NS, 'g');
@@ -163,12 +212,13 @@
     e.d.setAttribute('x', o.w / 2); e.d.setAttribute('y', o.d / 2 + fs * 1.05); e.d.style.fontSize = fs * .82 + 'px';
     [[0, 0], [o.w, 0], [0, o.d], [o.w, o.d]].forEach(function (p, i) { var m = e.m[i]; m.setAttribute('x', p[0] - .3); m.setAttribute('y', p[1] - .3); m.setAttribute('width', .6); m.setAttribute('height', .6); });
     e.t.textContent = r.n + ', ' + fmt(r.w) + ' by ' + fmt(r.d) + ' ft';
+    sched3();
     e.h.setAttribute('aria-label', r.n + ', ' + fmt(r.w) + ' by ' + fmt(r.d) + ' feet. Arrow keys move it, Delete removes it.');
   }
   function totals() {
     var area = Math.round(rooms.reduce(function (s, r) { return s + r.w * r.d; }, 0));
     tot.textContent = rooms.length ? rooms.length + (rooms.length > 1 ? ' rooms' : ' room') + ' · ' + area.toLocaleString() + ' sq ft' : 'No rooms yet';
-    empty.hidden = rooms.length > 0; btnClr.disabled = !rooms.length; btnReq.disabled = !rooms.length;
+    empty.hidden = rooms.length > 0 || V.on; sched3(); btnClr.disabled = !rooms.length; btnReq.disabled = !rooms.length;
   }
   function select(id) {
     sel = id;

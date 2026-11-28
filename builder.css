@@ -68,3 +68,9 @@ html .hero h1{margin:0;max-width:11ch;text-align:left;font-size:clamp(2.2rem,4.2
   .bm-act{justify-content:stretch}.bm-act .btn,.bm-act .skb{flex:1}
   .bm-tot{text-align:center}.bm-msg{text-align:center}
 }
+
+/* 3D view: the same rooms raised into a cut-away model that turns when dragged */
+.bm-3{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;background:linear-gradient(#fbfcfd,#eef2f5)}
+.bm-3[hidden]{display:none}.bm-3:active{cursor:grabbing}
+.bm-stage.is3 #bmSvg{visibility:hidden}.bm-stage.is3 .bm-hit{pointer-events:none}
+.bm-stage.is3{background-image:none}
