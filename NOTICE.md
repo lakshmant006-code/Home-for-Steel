@@ -16,3 +16,7 @@ Uploaded plans are read inside the visitor's browser (nothing is sent anywhere):
 Reads the room names and sizes printed on an uploaded plan, in the visitor's browser (files in `assets/ocr/`).
 Tesseract.js and Tesseract.js-core: Apache License 2.0, https://github.com/naptha/tesseract.js
 English language data (`eng.traineddata`, "best" integer model): Apache License 2.0, https://github.com/tesseract-ocr/tessdata_best
+
+## three.js
+
+Draws the 3D model of the plan in the browser (`assets/vendor/three.min.js`, r128). MIT licence, https://github.com/mrdoob/three.js

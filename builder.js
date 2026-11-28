@@ -21,10 +21,13 @@
   ];
   var P = window.UBCProject = window.UBCProject || {};                      // the whole project: site, floors, roof and wall style
   P.site = P.site || {}; P.roof = { type: 'gable', mat: 'shingle' }; P.facade = { style: 'lap', color: '#ece7dc' };
-  P.origin = 'scratch'; P.originName = ''; P.edited = false; P.floors = [{ rooms: [], ops: [] }]; P.cur = 0;
+  P.cfg0 = { wall: 9, slab: .6, thick: .5, pitch: 6, overhang: 1.5, sill: 3, winH: 4, doorH: 6.8 };   // assumed until you change them
+  P.cfg = {}; P.cfgSpec = {}; for (var ck in P.cfg0) P.cfg[ck] = P.cfg0[ck];
+  P.origin = 'scratch'; P.originName = ''; P.edited = false; P.floors = [{ rooms: [], ops: [], stairs: [] }]; P.cur = 0;
   var loading = false;
   function markEdited() { if (!loading) P.edited = true; }
   var ops = [], opEls = {}, selOp = null, nextOp = 1, opDrag = null;
+  var stairs = [], stEls = {}, selSt = null, nextSt = 1, stDrag = null;       // staircases on this floor; the floor above gets an opening the same size
   var rooms = [], els = {}, sel = null, nextId = 1, drag = null, pd = null, suppressClick = false, msgT = 0;
 
   function fmt(n) { return String(Math.round(n * 10) / 10); }
@@ -37,7 +40,9 @@
     door: '<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M3 24H14M32 24H41M14 24V6M14 6A18 18 0 0 1 32 24" fill="none" stroke="#000" stroke-width="2"/></svg>',
     window: '<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M3 15H12M32 15H41" stroke="#000" stroke-width="2"/><rect x="12" y="12" width="20" height="6" fill="#fff" stroke="#000" stroke-width="1.6"/><path d="M12 15H32" stroke="#000" stroke-width="1"/></svg>'
   };
-  function typeOf(k) { return TYPES.concat(COMP).filter(function (t) { return t.k === k; })[0]; }
+  var STAIR = { k: 'stairs', n: 'Stairs', w: 3.5, d: 12, c: '#ffffff', stair: 1 };   // 15 risers at 10 in treads need about 11.7 ft of run
+  ICON.stairs = '<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M4 26H12V20H20V14H28V8H36V4" fill="none" stroke="#000" stroke-width="2"/><path d="M36 4V26H4" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="2 2"/></svg>';
+  function typeOf(k) { return TYPES.concat(COMP, [STAIR]).filter(function (t) { return t.k === k; })[0]; }
   function compOf(k) { return COMP.filter(function (t) { return t.k === k; })[0]; }
 
   /* ---------- markup ---------- */
@@ -51,23 +56,24 @@
       return '<button type="button" class="bm-t" data-k="' + t.k + '" aria-label="Add ' + t.n + '"><span class="bm-sw"><i style="width:' + sw + 'px;height:' + sh + 'px;background:' + t.c + '"></i></span><b>' + t.n + '</b><small>' + t.w + ' × ' + t.d + ' ft</small></button>';
     }).join('') + COMP.map(function (t) {
       return '<button type="button" class="bm-t bm-c" data-k="' + t.k + '" aria-label="Add a ' + t.n.toLowerCase() + ' to a wall"><span class="bm-sw">' + ICON[t.k] + '</span><b>' + t.n + '</b><small>' + t.w + ' ft wide</small></button>';
-    }).join('') + '</div></aside><div class="bm-main" id="bmMain">' +
+    }).join('') + '<button type="button" class="bm-t bm-c" data-k="stairs" aria-label="Add a staircase. The floor above gets an opening the same size."><span class="bm-sw">' + ICON.stairs + '</span><b>Stairs</b><small>3.5 × 12 ft</small></button></div></aside><div class="bm-main" id="bmMain">' +
     '<div class="bm-views" role="tablist" aria-label="Plan view"><button type="button" role="tab" class="on" id="bmV2" aria-selected="true">2D plan</button><button type="button" role="tab" id="bmView" aria-selected="false" disabled>3D view</button></div>' +
     '<div class="bm-stage" id="bmStage"><svg id="bmSvg" viewBox="0 0 ' + CW + ' ' + CH + '" role="group" aria-label="Your plan. Drag rooms to attach them to each other.">' +
-    '<defs><pattern id="bmG" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="rgba(46,106,142,.13)" stroke-width=".04"/></pattern>' +
+    '<defs><pattern id="bmHatch" width=".9" height=".9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2=".9" stroke="#000" stroke-width=".07"/></pattern><pattern id="bmG" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="rgba(46,106,142,.13)" stroke-width=".04"/></pattern>' +
     '<pattern id="bmG5" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="rgba(46,106,142,.26)" stroke-width=".06"/></pattern></defs>' +
     '<rect width="' + CW + '" height="' + CH + '" fill="#fff"/><rect width="' + CW + '" height="' + CH + '" fill="url(#bmG)"/><rect width="' + CW + '" height="' + CH + '" fill="url(#bmG5)"/><g id="bmRooms"></g></svg>' +
-    '<svg id="bm3" class="bm-3" viewBox="0 0 70 42" hidden role="img" aria-label="Your plan in 3D. Drag to turn it."></svg><p class="bm-empty" id="bmEmpty">Pick a room above to start.<br>Rooms snap together when they touch.</p></div>' +
+    '<div id="bm3" class="bm-3" hidden role="img" aria-label="Your plan in 3D. Drag to turn it."></div><p class="bm-empty" id="bmEmpty">Pick a room above to start.<br>Rooms snap together when they touch.</p></div>' +
     '<div class="bm-edit"><div class="bm-sel" id="bmSelName">No room selected</div>' +
     '<label>Width <input id="bmW" type="number" min="' + MIN + '" max="' + MAX + '" step="0.5" disabled> ft</label>' +
     '<label>Depth <input id="bmD" type="number" min="' + MIN + '" max="' + MAX + '" step="0.5" disabled> ft</label>' +
+    '<label>Space <select id="bmKind" disabled><option value="room">Room</option><option value="void">Open to below (double height)</option><option value="balcony">Balcony</option><option value="courtyard">Courtyard or shaft</option></select></label>' +
     '<button type="button" class="skb" id="bmRot" disabled>Rotate</button><button type="button" class="skb" id="bmDel" disabled>Remove</button></div>' +
     '<div class="bm-foot"><span class="bm-tot" id="bmTot">No rooms yet</span><span class="bm-msg" id="bmMsg" role="status"></span>' +
     '<span class="bm-act"><button type="button" class="skb" id="bmClear" disabled>Clear</button><button type="button" class="btn" id="bmReq" disabled>Request this plan</button></span></div></div></div>';
 
   function $(s) { return root.querySelector(s); }
   var svg = $('#bmSvg'), layer = $('#bmRooms'), stage = $('#bmStage'), pal = $('#bmPal'), empty = $('#bmEmpty'),
-    inW = $('#bmW'), inD = $('#bmD'), btnRot = $('#bmRot'), btnDel = $('#bmDel'), btnClr = $('#bmClear'), btnReq = $('#bmReq'), selName = $('#bmSelName'), tot = $('#bmTot'), msgEl = $('#bmMsg'), s3 = $('#bm3'), btnView = $('#bmView'), btn2d = $('#bmV2'), floorsEl = $('#bmFloors'), btnFAdd = $('#bmFAdd'), btnFCopy = $('#bmFCopy'), btnFDel = $('#bmFDel');
+    inW = $('#bmW'), inD = $('#bmD'), btnRot = $('#bmRot'), btnDel = $('#bmDel'), btnClr = $('#bmClear'), btnReq = $('#bmReq'), selName = $('#bmSelName'), tot = $('#bmTot'), msgEl = $('#bmMsg'), s3 = $('#bm3'), btnView = $('#bmView'), inK = $('#bmKind'), btn2d = $('#bmV2'), floorsEl = $('#bmFloors'), btnFAdd = $('#bmFAdd'), btnFCopy = $('#bmFCopy'), btnFDel = $('#bmFDel');
 
   function msg(t) { msgEl.textContent = t; clearTimeout(msgT); msgT = setTimeout(function () { msgEl.textContent = ''; }, 3600); }
   function pt(e) { var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; var m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; }
@@ -144,9 +150,14 @@
   var seams = document.createElementNS(NS, 'g'); seams.setAttribute('pointer-events', 'none'); svg.appendChild(seams);
   var envG = document.createElementNS(NS, 'g'), underG = document.createElementNS(NS, 'g'); envG.setAttribute('pointer-events', 'none'); underG.setAttribute('pointer-events', 'none');
   svg.insertBefore(envG, layer); svg.insertBefore(underG, layer);
+  var openG = document.createElementNS(NS, 'g'), stLayer = document.createElementNS(NS, 'g'); openG.setAttribute('pointer-events', 'none');
+  svg.appendChild(openG); svg.appendChild(stLayer);
   function drawUnder() {                                                     // the floor below, as a faint dashed outline to line things up
-    if (P.cur < 1) { underG.innerHTML = ''; return; }
+    if (P.cur < 1) { underG.innerHTML = ''; openG.innerHTML = ''; return; }
     underG.innerHTML = P.floors[P.cur - 1].rooms.map(function (r) { return '<rect class="bm-under" x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.d + '"/>'; }).join('');
+    openG.innerHTML = (P.floors[P.cur - 1].stairs || []).map(function (s) {      // the stairs below come up through this floor: an opening of the same size
+      return '<g class="bm-open"><rect x="' + s.x + '" y="' + s.y + '" width="' + s.w + '" height="' + s.d + '"/><text x="' + (s.x + s.w / 2) + '" y="' + (s.y + s.d / 2) + '" text-anchor="middle">Stair opening</text></g>';
+    }).join('');
   }
   function envelope(w, d) {                                                  // buildable area on the lot, drawn when it fits the canvas
     if (!(w > 0 && d > 0) || w > CW || d > CH) { envG.innerHTML = ''; return; }
@@ -196,125 +207,198 @@
   }
 
   /* ---------- 3D view: the same rooms, raised into a cut-away model you can turn ---------- */
-  var V = { on: false, yaw: .62, pitch: 90, mode: 'cut', elev: null }, WALL = 9, LOW = 1.2, FH = 9, raf3 = 0;
+  var V = { on: false, yaw: .62, pitch: 90, mode: 'cut', elev: null }, WALL = 9, LOW = 1.2, FH = 9.6, TH = .5, raf3 = 0;
+  function applyCfg() { var c = P.cfg; WALL = c.wall; FH = c.wall + c.slab; TH = c.thick; COMP[0].h = c.doorH; COMP[1].sill = c.sill; COMP[1].h = c.winH; }
+  applyCfg();
   var LINES = { lap: ['h', .75], batten: ['v', 1.2], brick: ['h', .5], metal: ['v', 1.6] };
-  var ROOFC = { shingle: '#4b4f55', metal: '#8f98a1', tile: '#b4603f' };
+  var ROOFC = { shingle: 0x4a4a4a, metal: 0xc4c4c4, tile: 0x8c8c8c };            // greys only
   function shade(hex, f) { var n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.max(0, Math.min(255, Math.round(v * f))); }); return 'rgb(' + c.join(',') + ')'; }
-  function sched3() { if (!V.on || raf3) return; raf3 = requestAnimationFrame(function () { raf3 = 0; draw3(); }); }
-  function flr(i) { return i === P.cur ? { rooms: rooms, ops: ops } : P.floors[i]; }
+  function sched3() { if (!V.on || raf3) return; raf3 = requestAnimationFrame(function () { raf3 = 0; build3(); render3(); }); }
+  function flr(i) { if (i === P.cur) return { rooms: rooms, ops: ops, stairs: stairs }; var f = P.floors[i]; if (!f.stairs) f.stairs = []; return f; }
   function allFloors() { var o = []; for (var i = 0; i < P.floors.length; i++) o.push(flr(i)); return o; }
   function bbox(list) { var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; list.forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.d); }); return list.length ? { x0: x0, y0: y0, x1: x1, y1: y1 } : null; }
-  function exposed(e, rs, self) {                                            // the parts of a wall that no neighbouring room shares: those are the outside of the house
+  function wallSegs(r, e, rs, ext) {                                         // the stretches of one room edge to build: outside walls, plus each shared wall once
     var A = e[0], B = e[1], horiz = A[1] === B[1], lo = horiz ? Math.min(A[0], B[0]) : Math.min(A[1], B[1]), hi = horiz ? Math.max(A[0], B[0]) : Math.max(A[1], B[1]), fixed = horiz ? A[1] : A[0], cov = [];
     rs.forEach(function (o) {
-      if (o === self) return;
+      if (o === r) return;
       var on = horiz ? (e[3] < 0 ? Math.abs(o.y + o.d - fixed) < .01 : Math.abs(o.y - fixed) < .01) : (e[2] < 0 ? Math.abs(o.x + o.w - fixed) < .01 : Math.abs(o.x - fixed) < .01);
       if (!on) return;
-      var s = Math.max(lo, horiz ? o.x : o.y), f = Math.min(hi, horiz ? o.x + o.w : o.y + o.d); if (f - s > .01) cov.push([s, f]);
+      var s = Math.max(lo, horiz ? o.x : o.y), f = Math.min(hi, horiz ? o.x + o.w : o.y + o.d); if (f - s > .01) cov.push([s, f, o.id < r.id]);
     });
     cov.sort(function (p, q) { return p[0] - q[0]; });
-    var segs = [], cur = lo; cov.forEach(function (c) { if (c[0] > cur + .01) segs.push([cur, c[0]]); cur = Math.max(cur, c[1]); }); if (hi > cur + .01) segs.push([cur, hi]);
-    return segs.map(function (s) { return horiz ? [[s[0], fixed], [s[1], fixed]] : [[fixed, s[0]], [fixed, s[1]]]; });
+    var out = [], cur = lo;
+    cov.forEach(function (c) { if (c[0] > cur + .01) out.push({ a: cur, b: c[0], shared: false }); if (!ext && !c[2]) out.push({ a: Math.max(c[0], cur), b: c[1], shared: true }); cur = Math.max(cur, c[1]); });
+    if (hi > cur + .01) out.push({ a: cur, b: hi, shared: false });
+    return out.map(function (s) { return { horiz: horiz, c: fixed, u0: s.a, u1: s.b, shared: s.shared, nx: e[2], ny: e[3] }; });
   }
-  function roofFaces(bb, type, zt) {                                         // the roof as flat faces: [[x, y, z], ...]
-    var o = type === 'flat' ? .4 : .9, X0 = bb.x0 - o, X1 = bb.x1 + o, Y0 = bb.y0 - o, Y1 = bb.y1 + o, W = X1 - X0, D = Y1 - Y0, F = [];
-    if (type === 'flat') {
-      var th = .8; F.push([[X0, Y0, zt + th], [X1, Y0, zt + th], [X1, Y1, zt + th], [X0, Y1, zt + th]], [[X0, Y1, zt], [X1, Y1, zt], [X1, Y1, zt + th], [X0, Y1, zt + th]], [[X1, Y0, zt], [X1, Y1, zt], [X1, Y1, zt + th], [X1, Y0, zt + th]], [[X0, Y0, zt], [X1, Y0, zt], [X1, Y0, zt + th], [X0, Y0, zt + th]], [[X0, Y0, zt], [X0, Y1, zt], [X0, Y1, zt + th], [X0, Y0, zt + th]]);
-      return F;
-    }
-    var alongX = type === 'shed' ? true : W >= D, U0 = alongX ? X0 : Y0, U1 = alongX ? X1 : Y1, V0 = alongX ? Y0 : X0, V1 = alongX ? Y1 : X1, cv = (V0 + V1) / 2;
-    function m(u, v, z) { return alongX ? [u, v, z] : [v, u, z]; }
-    if (type === 'gable') {
-      var rz = zt + (V1 - V0) / 2 * .5;
-      F.push([m(U0, V0, zt), m(U1, V0, zt), m(U1, cv, rz), m(U0, cv, rz)], [m(U0, V1, zt), m(U1, V1, zt), m(U1, cv, rz), m(U0, cv, rz)], [m(U0, V0, zt), m(U0, V1, zt), m(U0, cv, rz)], [m(U1, V0, zt), m(U1, V1, zt), m(U1, cv, rz)]);
-    } else if (type === 'hip') {
-      var ins = Math.min((V1 - V0) / 2, (U1 - U0) / 2), hz = zt + ins * .55;
-      F.push([m(U0, V0, zt), m(U1, V0, zt), m(U1 - ins, cv, hz), m(U0 + ins, cv, hz)], [m(U0, V1, zt), m(U1, V1, zt), m(U1 - ins, cv, hz), m(U0 + ins, cv, hz)], [m(U0, V0, zt), m(U0, V1, zt), m(U0 + ins, cv, hz)], [m(U1, V0, zt), m(U1, V1, zt), m(U1 - ins, cv, hz)]);
-    } else {
-      var zh = zt + (V1 - V0) * .22;
-      F.push([m(U0, V0, zh), m(U1, V0, zh), m(U1, V1, zt), m(U0, V1, zt)], [m(U0, V0, zt), m(U1, V0, zt), m(U1, V0, zh), m(U0, V0, zh)], [m(U0, V0, zt), m(U0, V1, zt), m(U0, V0, zh)], [m(U1, V0, zt), m(U1, V1, zt), m(U1, V0, zh)]);
-    }
-    return F;
+  /* ---- the 3D model: three.js (self-hosted), white faces with black edges, cut-away walls, doors, windows and a roof ---- */
+  var T3 = null, R3 = null;
+  function load3(cb) {
+    if (window.THREE) { cb(); return; }
+    var s = document.createElement('script'); s.src = 'assets/vendor/three.min.js'; s.onload = cb; s.onerror = function () { msg('The 3D view could not load. Check your connection and try again.'); };
+    document.head.appendChild(s);
   }
-  function draw3() {
-    var ext = V.mode === 'ext', fls = allFloors(), nf = fls.length;
-    var cy = Math.cos(V.yaw), sy = Math.sin(V.yaw), ph = V.pitch * Math.PI / 180, sp = Math.sin(ph), cp = Math.cos(ph);
-    var lift = Math.min(1, (90 - V.pitch) / (ext ? 25 : 35));                // walls rise while the view tilts
+  function init3() {
+    if (R3) return true; if (!window.THREE) return false; T3 = window.THREE;
+    var r; try { r = new T3.WebGLRenderer({ antialias: true, alpha: false }); } catch (e) { msg('Your browser could not start the 3D view.'); return false; }
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.setClearColor(0xf7f8f9, 1); r.shadowMap.enabled = true; r.shadowMap.type = T3.PCFSoftShadowMap;
+    s3.innerHTML = ''; s3.appendChild(r.domElement); r.domElement.style.display = 'block'; r.domElement.style.width = '100%'; r.domElement.style.height = '100%';
+    var lb = document.createElement('div'); lb.className = 'bm-lbls'; s3.appendChild(lb);
+    var scene = new T3.Scene(), cam = new T3.OrthographicCamera(-10, 10, 10, -10, .1, 2000);
+    scene.add(new T3.AmbientLight(0xffffff, .64));
+    var sun = new T3.DirectionalLight(0xffffff, .5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0005; scene.add(sun); scene.add(sun.target);
+    var ground = new T3.Mesh(new T3.PlaneGeometry(1400, 1400), new T3.ShadowMaterial({ opacity: .22 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -.82; ground.receiveShadow = true; scene.add(ground);
+    function lam(c) { return new T3.MeshLambertMaterial({ color: c, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); }
+    R3 = { r: r, scene: scene, cam: cam, sun: sun, lb: lb, model: null, walls: [], floors: [], scaled: [], rooms: [], lblEls: [], c: { x: 0, z: 0 }, rad: 20, totalH: 10, w: 0, h: 0,
+      m: { wall: lam(0xffffff), slab: lam(0xf0f0f0), door: lam(0x7a7a7a), glass: new T3.MeshBasicMaterial({ color: 0x9a9a9a, transparent: true, opacity: .85, depthWrite: false }), line: new T3.LineBasicMaterial({ color: 0x0b0b0b }), faint: new T3.LineBasicMaterial({ color: 0x8a8a8a }),
+        roof: { shingle: lam(ROOFC.shingle), metal: lam(ROOFC.metal), tile: lam(ROOFC.tile) } } };
+    ['shingle', 'metal', 'tile'].forEach(function (k) { R3.m.roof[k].side = T3.DoubleSide; });
+    return true;
+  }
+  function subRects(rc, holes) {                                            // a rectangle with openings cut out of it, as the rectangles that are left
+    var out = [rc];
+    holes.forEach(function (h) {
+      var next = [];
+      out.forEach(function (q) {
+        var ix0 = Math.max(q.x0, h.x), ix1 = Math.min(q.x1, h.x + h.w), iy0 = Math.max(q.y0, h.y), iy1 = Math.min(q.y1, h.y + h.d);
+        if (ix1 <= ix0 + 1e-6 || iy1 <= iy0 + 1e-6) { next.push(q); return; }
+        if (iy0 > q.y0) next.push({ x0: q.x0, x1: q.x1, y0: q.y0, y1: iy0 });
+        if (iy1 < q.y1) next.push({ x0: q.x0, x1: q.x1, y0: iy1, y1: q.y1 });
+        if (ix0 > q.x0) next.push({ x0: q.x0, x1: ix0, y0: iy0, y1: iy1 });
+        if (ix1 < q.x1) next.push({ x0: ix1, x1: q.x1, y0: iy0, y1: iy1 });
+      });
+      out = next;
+    });
+    return out;
+  }
+  function box(parent, x0, x1, y0, y1, z0, z1, mat, cast) {                  // a box in plan feet: x and y across the plan, z up
+    var w = x1 - x0, d = y1 - y0, h = z1 - z0; if (w < .005 || d < .005 || h < .005) return null;
+    var g = new T3.BoxGeometry(w, h, d), m = new T3.Mesh(g, mat); m.position.set((x0 + x1) / 2, (z0 + z1) / 2, (y0 + y1) / 2);
+    m.castShadow = cast !== false; m.receiveShadow = true; parent.add(m); m.add(new T3.LineSegments(new T3.EdgesGeometry(g), R3.m.line)); return m;
+  }
+  function addWall(parent, sg, H, cuts) {                                    // one stretch of wall, with real openings for doors and windows
+    var horiz = sg.horiz, c = sg.c, e0 = horiz ? TH / 2 : 0, M = R3.m;
+    function part(u0, u1, z0, z1, mat) { if (u1 - u0 < .005 || z1 - z0 < .005) return; if (horiz) box(parent, u0, u1, c - TH / 2, c + TH / 2, z0, z1, mat); else box(parent, c - TH / 2, c + TH / 2, u0, u1, z0, z1, mat); }
+    var cur = sg.u0 - e0; cuts.sort(function (p, q) { return p.lo - q.lo; });
+    cuts.forEach(function (o) {
+      var lo = Math.max(sg.u0, o.lo), hi = Math.min(sg.u1, o.hi), z0 = o.sill, z1 = Math.min(o.sill + o.h, H);
+      part(cur, lo, 0, H, M.wall);
+      if (z0 > .01) part(lo, hi, 0, Math.min(z0, H), M.wall);
+      if (z1 < H - .01) part(lo, hi, z1, H, M.wall);
+      if (z1 > z0 + .05) { var th = o.k === 'door' ? .14 : .08, m = o.k === 'door' ? M.door : M.glass; if (horiz) box(parent, lo, hi, c - th / 2, c + th / 2, z0, z1, m, false); else box(parent, c - th / 2, c + th / 2, lo, hi, z0, z1, m, false); }
+      cur = Math.max(cur, hi);
+    });
+    part(cur, sg.u1 + e0, 0, H, M.wall);
+  }
+  function opsOn(os, rs, sg) {
+    var out = [];
+    os.forEach(function (op) {
+      var orr = null; rs.forEach(function (q) { if (q.id === op.rid) orr = q; }); if (!orr) return;
+      var q = geo(orr, op); if ((q.tx !== 0) !== sg.horiz) return;
+      var on = sg.horiz ? Math.abs(q.cy - sg.c) < .05 && q.cx >= sg.u0 - .05 && q.cx <= sg.u1 + .05 : Math.abs(q.cx - sg.c) < .05 && q.cy >= sg.u0 - .05 && q.cy <= sg.u1 + .05;
+      if (!on) return; var cc = sg.horiz ? q.cx : q.cy, c = compOf(op.k); out.push({ lo: cc - op.w / 2, hi: cc + op.w / 2, sill: c.sill, h: c.h, k: op.k });
+    });
+    return out;
+  }
+  function sidingLines(sg, H) {                                              // siding, board and batten, brick or panel seams on the outside face, in grey
+    var st = LINES[P.facade.style]; if (!st || H < 1) return null;
+    var off = TH / 2 + .02, ox = sg.horiz ? 0 : sg.nx * off, oy = sg.horiz ? sg.ny * off : 0, pts = [], z, u;
+    function pt(uu, zz) { return sg.horiz ? [uu, zz, sg.c + oy] : [sg.c + ox, zz, uu]; }
+    if (st[0] === 'h') { for (z = st[1]; z < H - .05; z += st[1]) pts.push(pt(sg.u0, z), pt(sg.u1, z)); }
+    else { for (u = sg.u0 + st[1]; u < sg.u1 - .05; u += st[1]) pts.push(pt(u, 0), pt(u, H)); }
+    if (!pts.length) return null;
+    var arr = []; pts.forEach(function (q) { arr.push(q[0], q[1], q[2]); });
+    var g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(arr, 3)); return new T3.LineSegments(g, R3.m.faint);
+  }
+  function build3() {
+    if (!R3) return;
+    var ext = V.mode === 'ext', fls = allFloors(), nf = fls.length, M = R3.m;
+    if (R3.model) { R3.scene.remove(R3.model); R3.model.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); }
+    var model = new T3.Group(); R3.scene.add(model); R3.model = model; R3.walls = []; R3.floors = []; R3.scaled = []; R3.rooms = [];
     var every = []; fls.forEach(function (f) { every = every.concat(f.rooms); });
-    var bb = bbox(every), cxm = CW / 2, cym = CH / 2, mx = 0;
-    if (bb) { cxm = (bb.x0 + bb.x1) / 2; cym = (bb.y0 + bb.y1) / 2; mx = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2; }
-    var rad = Math.max(14, mx + 4), topH = nf * FH + (ext ? 7 : 0);
-    function rot(x, y) { var dx = x - cxm, dy = y - cym; return [dx * cy - dy * sy, dx * sy + dy * cy]; }
-    function pr(x, y, z) { var q = rot(x, y); return [q[0], q[1] * sp - z * cp, q[1]]; }
-    var vbh = 2 * rad * .78 + topH * cp * .85, vbw = vbh * (CW / CH);
-    s3.setAttribute('viewBox', (-vbw / 2) + ' ' + (-vbh / 2 - 1.5 - topH * cp * .45) + ' ' + vbw + ' ' + vbh);
-    function P2(a) { return a.map(function (q) { return q[0].toFixed(2) + ',' + q[1].toFixed(2); }).join(' '); }
-    var out = '';
-    if (ext && bb) out += '<polygon points="' + P2([pr(bb.x0 - 6, bb.y0 - 6, 0), pr(bb.x1 + 6, bb.y0 - 6, 0), pr(bb.x1 + 6, bb.y1 + 6, 0), pr(bb.x0 - 6, bb.y1 + 6, 0)]) + '" fill="#e6ebee"/>';
-    var topIdx = -1; fls.forEach(function (f, i) { if (f.rooms.length) topIdx = i; });
+    var bb = bbox(every), topIdx = -1; fls.forEach(function (f, i) { if (f.rooms.length) topIdx = i; });
     fls.forEach(function (fl, f) {
-      var zo = f * FH * lift, rs = fl.rooms, os = fl.ops, floorsS = [], walls = [], labels = [];
-      rs.forEach(function (r) {
-        var A = [r.x, r.y], B = [r.x + r.w, r.y], C = [r.x + r.w, r.y + r.d], D = [r.x, r.y + r.d];
-        if (!ext) floorsS.push('<polygon points="' + P2([A, B, C, D].map(function (q) { return pr(q[0], q[1], zo); })) + '" fill="' + r.c + '" stroke="#000" stroke-width=".14"/>');
-        [[A, B, 0, -1], [B, C, 1, 0], [C, D, 0, 1], [D, A, -1, 0]].forEach(function (e) {   // outward normal (nx, ny) in plan space
-          var nx = e[2], ny = e[3], front = nx * sy + ny * cy > .001, h = ((front && !ext) ? LOW : WALL) * lift;
-          var segs = ext ? exposed(e, rs, r) : [[e[0], e[1]]];
-          segs.forEach(function (sg) {
-            var a = pr(sg[0][0], sg[0][1], zo), b = pr(sg[1][0], sg[1][1], zo), b2 = pr(sg[1][0], sg[1][1], zo + h), a2 = pr(sg[0][0], sg[0][1], zo + h);
-            var horiz = sg[0][1] === sg[1][1], cut = '';                     // doors and windows that sit in this stretch of wall
-            os.forEach(function (op) {
-              var orr = null; rs.forEach(function (q) { if (q.id === op.rid) orr = q; }); if (!orr) return;
-              var q = geo(orr, op); if ((q.tx !== 0) !== horiz) return;
-              var onLine = horiz ? Math.abs(q.cy - sg[0][1]) < .05 && q.cx >= Math.min(sg[0][0], sg[1][0]) - .05 && q.cx <= Math.max(sg[0][0], sg[1][0]) + .05 : Math.abs(q.cx - sg[0][0]) < .05 && q.cy >= Math.min(sg[0][1], sg[1][1]) - .05 && q.cy <= Math.max(sg[0][1], sg[1][1]) + .05;
-              if (!onLine) return;
-              var c = compOf(op.k), z0 = c.sill * lift, z1 = Math.min((c.sill + c.h) * lift, h); if (z1 - z0 < .05) return;
-              var h2 = op.w / 2, p1 = pr(q.cx - q.tx * h2, q.cy - q.ty * h2, zo + z0), p2 = pr(q.cx + q.tx * h2, q.cy + q.ty * h2, zo + z0), p3 = pr(q.cx + q.tx * h2, q.cy + q.ty * h2, zo + z1), p4 = pr(q.cx - q.tx * h2, q.cy - q.ty * h2, zo + z1);
-              cut += '<polygon points="' + P2([p1, p2, p3, p4]) + '" fill="' + (op.k === 'door' ? (ext ? '#6b4f3a' : '#d9d9d9') : (ext ? '#cfe3ee' : '#fff')) + '" stroke="#000" stroke-width=".12"/>' + (op.k === 'window' && z1 - z0 > .5 ? '<polyline points="' + P2([pr(q.cx, q.cy, zo + z0), pr(q.cx, q.cy, zo + z1)]) + '" stroke="#000" stroke-width=".06" fill="none"/>' : '');
-            });
-            var fill = ext ? shade(P.facade.color, front ? .97 : (nx ? .82 : .91)) : shade(r.c, front ? .97 : (nx ? .82 : .91)), lines = '';
-            var st = ext ? LINES[P.facade.style] : null;
-            if (st && h > 1) {                                               // siding, board and batten, brick or panel lines on the outside
-              var d = '', L = Math.hypot(sg[1][0] - sg[0][0], sg[1][1] - sg[0][1]), z, i, n, tt, pa, pb;
-              if (st[0] === 'h') { for (z = st[1]; z < h - .05; z += st[1]) { pa = pr(sg[0][0], sg[0][1], zo + z); pb = pr(sg[1][0], sg[1][1], zo + z); d += 'M' + pa[0].toFixed(2) + ',' + pa[1].toFixed(2) + 'L' + pb[0].toFixed(2) + ',' + pb[1].toFixed(2); } }
-              else { n = Math.floor(L / st[1]); for (i = 1; i < n; i++) { tt = i / n; var xx = sg[0][0] + (sg[1][0] - sg[0][0]) * tt, yy = sg[0][1] + (sg[1][1] - sg[0][1]) * tt; pa = pr(xx, yy, zo); pb = pr(xx, yy, zo + h); d += 'M' + pa[0].toFixed(2) + ',' + pa[1].toFixed(2) + 'L' + pb[0].toFixed(2) + ',' + pb[1].toFixed(2); } }
-              if (d) lines = '<path d="' + d + '" stroke="rgba(0,0,0,.2)" stroke-width=".05" fill="none"/>';
-            }
-            walls.push({ d: rot((sg[0][0] + sg[1][0]) / 2, (sg[0][1] + sg[1][1]) / 2)[1], s: '<polygon points="' + P2([a, b, b2, a2]) + '" fill="' + fill + '" stroke="#000" stroke-width=".14" stroke-linejoin="round"/>' + lines + cut });
-          });
-        });
-        if (!ext) {
-          var c0 = pr(r.x + r.w / 2, r.y + r.d / 2, zo), fs = Math.max(.9, Math.min(1.5, Math.min(r.w, r.d) / 5.2));
-          if (r.w >= 3.5) labels.push('<text x="' + c0[0].toFixed(2) + '" y="' + (c0[1] + fs * .3).toFixed(2) + '" text-anchor="middle" style="font:600 ' + fs + 'px Inter,sans-serif;fill:#0B2233;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-width:.25px">' + r.n + '</text>');
+      var fg = new T3.Group(); model.add(fg); R3.floors.push({ g: fg, f: f });
+      var rs = fl.rooms, os = fl.ops, capG = new T3.Group(); fg.add(capG); R3.scaled.push(capG);
+      var stg = new T3.Group(); fg.add(stg); R3.scaled.push(stg);
+      (fl.stairs || []).forEach(function (s) {                               // steps from this floor up to the next
+        var vert = s.dir === 'n' || s.dir === 's', run = vert ? s.d : s.w, n = Math.max(3, Math.round(run / .9)), tr = run / n, rise = FH / n;
+        for (var i = 1; i <= n; i++) {
+          var a0 = (i - 1) * tr, a1 = i * tr, x0, x1, y0, y1;
+          if (s.dir === 'n') { x0 = s.x; x1 = s.x + s.w; y0 = s.y + s.d - a1; y1 = s.y + s.d - a0; }
+          else if (s.dir === 's') { x0 = s.x; x1 = s.x + s.w; y0 = s.y + a0; y1 = s.y + a1; }
+          else if (s.dir === 'e') { y0 = s.y; y1 = s.y + s.d; x0 = s.x + a0; x1 = s.x + a1; }
+          else { y0 = s.y; y1 = s.y + s.d; x0 = s.x + s.w - a1; x1 = s.x + s.w - a0; }
+          box(stg, x0, x1, y0, y1, 0, i * rise, M.wall);
         }
       });
-      walls.sort(function (p, q) { return p.d - q.d; });
-      out += floorsS.join('') + walls.map(function (w) { return w.s; }).join('') + labels.join('');
-      if (ext && f < topIdx) out += rs.map(function (r) {                    // a flat top over the rooms of a lower floor that nothing stands on
-        var zt = zo + WALL * lift; return '<polygon points="' + P2([[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.d], [r.x, r.y + r.d]].map(function (q) { return pr(q[0], q[1], zt); })) + '" fill="#cfd3d6" stroke="#000" stroke-width=".12"/>';
-      }).join('');
-    });
-    if (ext && topIdx > -1) {                                                // roof over the top floor
-      var rb = bbox(fls[topIdx].rooms), zt = (topIdx + 1) * FH * Math.max(lift, 0), base = ROOFC[P.roof.mat] || ROOFC.shingle, L0 = [-.35, -.5, .8], ll = Math.hypot(L0[0], L0[1], L0[2]);
-      var faces = roofFaces(rb, P.roof.type, (topIdx + 1) * FH * lift).map(function (fc) {
-        var pa = fc[0], pb = fc[1], pc = fc[2], ux = pb[0] - pa[0], uy = pb[1] - pa[1], uz = pb[2] - pa[2], vx = pc[0] - pa[0], vy = pc[1] - pa[1], vz = pc[2] - pa[2];
-        var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz) || 1, dot = Math.abs((nx * L0[0] + ny * L0[1] + nz * L0[2]) / (nl * ll));
-        var dep = 0; fc.forEach(function (q) { dep += rot(q[0], q[1])[1] * cp + q[2] * sp; });
-        return { d: dep / fc.length, s: '<polygon points="' + P2(fc.map(function (q) { return pr(q[0], q[1], q[2]); })) + '" fill="' + shade(base, .6 + .5 * dot) + '" stroke="#000" stroke-width=".12" stroke-linejoin="round"/>' };
+      rs.forEach(function (r) {
+        var ex = f === 0 ? .6 : 0, th = f === 0 ? .8 : FH - WALL;            // the base slab sticks out past the walls, like a plinth
+        if (r.kind !== 'void' && r.kind !== 'courtyard') subRects({ x0: r.x - ex, x1: r.x + r.w + ex, y0: r.y - ex, y1: r.y + r.d + ex }, f > 0 ? (fls[f - 1].stairs || []) : []).forEach(function (q) { box(fg, q.x0, q.x1, q.y0, q.y1, -th, 0, M.slab); });   // no floor over a void or a courtyard; the stairs below come up through here
+        var Hh = r.kind === 'balcony' ? 3.5 : (ext && f === topIdx ? WALL - (P.cfg.pitch / 12) * TH / 2 - .01 : WALL);   // a balcony has a guard rail, not walls; under the roof the wall top stops at the roof surface
+        if (!ext) R3.rooms.push({ n: r.n, x: r.x + r.w / 2, y: r.y + r.d / 2, f: f, w: r.w });
+        if (ext && f < topIdx && r.kind !== 'courtyard' && r.kind !== 'balcony') box(capG, r.x - .3, r.x + r.w + .3, r.y - .3, r.y + r.d + .3, WALL, WALL + .35, M.slab);
+        var A = [r.x, r.y], B = [r.x + r.w, r.y], C = [r.x + r.w, r.y + r.d], D = [r.x, r.y + r.d];
+        [[A, B, 0, -1], [B, C, 1, 0], [C, D, 0, 1], [D, A, -1, 0]].forEach(function (e) {
+          wallSegs(r, e, rs, ext).forEach(function (sg) {
+            var cuts = opsOn(os, rs, sg), full = new T3.Group(), low = null; addWall(full, sg, Hh, cuts); fg.add(full); R3.scaled.push(full);
+            if (ext) { var ln = sidingLines(sg, Hh); if (ln) full.add(ln); }
+            else { low = new T3.Group(); addWall(low, sg, Math.min(LOW, Hh), cuts); fg.add(low); R3.scaled.push(low); }
+            R3.walls.push({ full: full, low: low, nx: sg.nx, ny: sg.ny });
+          });
+        });
       });
-      faces.sort(function (p, q) { return p.d - q.d; });
-      out += faces.map(function (q) { return q.s; }).join('');
+    });
+    var roofMax = 0; R3.roofRes = null;
+    if (ext && topIdx > -1 && window.UBCGeom) {                              // the roof over every mass of the building, from exact plane intersections
+      var rp = window.UBCGeom.roofPlan(floorsData(), P.cfg, P.roof.type), rg = new T3.Group(); model.add(rg); R3.scaled.push(rg); R3.roofRes = rp;
+      rp.faces.forEach(function (fc) {
+        var pos = [], edge = [], i; fc.pts.forEach(function (q) { roofMax = Math.max(roofMax, q[2]); });
+        for (i = 1; i < fc.pts.length - 1; i++) [fc.pts[0], fc.pts[i], fc.pts[i + 1]].forEach(function (q) { pos.push(q[0], q[2], q[1]); });
+        var g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+        var m = new T3.Mesh(g, fc.kind === 'gable' ? M.wall : (M.roof[P.roof.mat] || M.roof.shingle)); m.castShadow = true; m.receiveShadow = true; rg.add(m);
+        for (i = 0; i < fc.pts.length; i++) { var q0 = fc.pts[i], q1 = fc.pts[(i + 1) % fc.pts.length]; edge.push(q0[0], q0[2], q0[1], q1[0], q1[2], q1[1]); }
+        var eg = new T3.BufferGeometry(); eg.setAttribute('position', new T3.Float32BufferAttribute(edge, 3)); rg.add(new T3.LineSegments(eg, M.line));
+      });
     }
-    s3.innerHTML = out;
+    R3.totalH = Math.max(nf * FH + (ext ? 2 : 0), roofMax) + (ext ? 1 : 0);
+    if (bb) { R3.c = { x: (bb.x0 + bb.x1) / 2, z: (bb.y0 + bb.y1) / 2 }; R3.rad = Math.hypot(Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 1.5, R3.totalH / 2) * 1.02; }
+    R3.lb.innerHTML = ''; R3.lblEls = R3.rooms.map(function (q) { var d = document.createElement('span'); d.className = 'bm-lbl'; d.textContent = q.n; R3.lb.appendChild(d); return d; });
   }
+  function render3() {
+    if (!R3 || !V.on || !R3.model) return;
+    var w = s3.clientWidth, h = s3.clientHeight; if (!w || !h) return;
+    if (R3.w !== w || R3.h !== h) { R3.r.setSize(w, h, false); R3.w = w; R3.h = h; }
+    var ext = V.mode === 'ext', lift = Math.min(1, (90 - V.pitch) / (ext ? 25 : 35)), p = Math.min(V.pitch, 89.5) * Math.PI / 180;
+    var dir = [Math.sin(V.yaw) * Math.cos(p), Math.sin(p), Math.cos(V.yaw) * Math.cos(p)];
+    R3.floors.forEach(function (f) { f.g.position.y = f.f * FH * lift; });
+    R3.scaled.forEach(function (g) { g.scale.y = Math.max(lift, .0001); });
+    R3.walls.forEach(function (x) {                                          // walls that face the viewer are cut low so you can see in
+      if (ext || !x.low) { x.full.visible = true; return; }
+      var facing = x.nx * dir[0] + x.ny * dir[2] > .02; x.full.visible = !facing; x.low.visible = facing;
+    });
+    var tx = R3.c.x, ty = R3.totalH * lift * .4, tz = R3.c.z, cam = R3.cam, aspect = w / h, hh = R3.rad, hw = hh * aspect;
+    if (hw < R3.rad) { hw = R3.rad; hh = hw / aspect; }
+    cam.left = -hw; cam.right = hw; cam.top = hh; cam.bottom = -hh; cam.updateProjectionMatrix();
+    cam.position.set(tx + dir[0] * 500, ty + dir[1] * 500, tz + dir[2] * 500); cam.lookAt(tx, ty, tz);
+    R3.sun.position.set(tx - 70, ty + 130, tz + 90); R3.sun.target.position.set(tx, ty, tz);
+    var sc = R3.sun.shadow.camera, sr = R3.rad * 1.6; sc.left = -sr; sc.right = sr; sc.top = sr; sc.bottom = -sr; sc.near = 1; sc.far = 700; sc.updateProjectionMatrix();
+    R3.r.render(R3.scene, cam);
+    var show = !ext && V.pitch > 14, v = new T3.Vector3();
+    R3.lblEls.forEach(function (el, i) {
+      var q = R3.rooms[i], on = show && q.f === P.cur; el.style.display = on ? '' : 'none'; if (!on) return;   // names of the floor you are on
+      v.set(q.x, q.f * FH * lift + .05, q.y).project(cam); el.style.left = ((v.x * .5 + .5) * w) + 'px'; el.style.top = ((-v.y * .5 + .5) * h) + 'px';
+    });
+  }
+  function draw3() { render3(); }
   function tweenView(pitch, yaw, dur) {
     if (G && !RM) { G.killTweensOf(V); G.to(V, { pitch: pitch, yaw: yaw, duration: dur || .9, ease: 'power3.inOut', onUpdate: draw3, onComplete: draw3 }); }
     else { V.pitch = pitch; V.yaw = yaw; draw3(); }
   }
   function set3(on) {
-    if (on === V.on) return; V.on = on; btnView.classList.toggle('on', on); btn2d.classList.toggle('on', !on); btnView.setAttribute('aria-selected', on ? 'true' : 'false'); btn2d.setAttribute('aria-selected', on ? 'false' : 'true');
+    if (on === V.on) return; V.on = on; setTimeout(function () { root.dispatchEvent(new CustomEvent('bmview', { detail: on })); }, 0); btnView.classList.toggle('on', on); btn2d.classList.toggle('on', !on); btnView.setAttribute('aria-selected', on ? 'true' : 'false'); btn2d.setAttribute('aria-selected', on ? 'false' : 'true');
     stage.classList.toggle('is3', on);
-    if (on) { select(null); s3.removeAttribute('hidden'); V.pitch = 90; V.yaw = 0; empty.hidden = true; draw3(); }
+    if (on) { select(null); s3.removeAttribute('hidden'); V.pitch = 90; V.yaw = 0; empty.hidden = true; load3(function () { if (init3()) { build3(); render3(); } }); }
     else { empty.hidden = rooms.length > 0; }
     var to = on ? (V.mode === 'ext' ? { pitch: 40, yaw: .62 } : { pitch: 52, yaw: .62 }) : { pitch: 90, yaw: 0 };
     if (G && !RM) { G.killTweensOf(V); G.to(V, { pitch: to.pitch, yaw: to.yaw, duration: 1.1, ease: 'power3.inOut', onUpdate: draw3, onComplete: function () { if (!on) s3.setAttribute('hidden', ''); else draw3(); } }); }
@@ -322,7 +406,7 @@
   }
   function setExt(on) {                                                      // exterior mode: full walls, roof and wall style, with the elevation views
     V.elev = null;
-    if (on) { V.mode = 'ext'; if (!V.on) set3(true); else tweenView(40, .62, .9); }
+    if (on) { V.mode = 'ext'; if (!V.on) set3(true); else { build3(); tweenView(40, .62, .9); } }
     else { V.mode = 'cut'; if (V.on) set3(false); else draw3(); }
   }
   function view(name) {                                                      // 3D, or a straight-on elevation from one side of the house
@@ -425,6 +509,90 @@
     op.rid = tg.rid; op.edge = tg.edge; op.o = tg.o; opDrag.moved = true; paintOp(op, get(op.rid)); sched3();
   }
 
+  /* ---------- staircases: they sit on one floor, and the floor above gets an opening of the same size ---------- */
+  var STMIN = 2.5, STMAX = 30;
+  function getSt(id) { for (var i = 0; i < stairs.length; i++) if (stairs[i].id === id) return stairs[i]; return null; }
+  function stHit(a, b) { return a.x < b.x + b.w - EPS && a.x + a.w > b.x + EPS && a.y < b.y + b.d - EPS && a.y + a.d > b.y + EPS; }
+  function stFree(c, ignore) {
+    if (c.x < -EPS || c.y < -EPS || c.x + c.w > CW + EPS || c.y + c.d > CH + EPS) return false;
+    return !stairs.some(function (s) { return s !== ignore && stHit(c, s); });
+  }
+  function mkSt(s) {
+    var g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'bm-stair'); g.setAttribute('data-st', s.id); stLayer.appendChild(g);
+    var h = document.createElement('div'); h.className = 'bm-hit bm-stx'; h.tabIndex = 0; h.setAttribute('role', 'button'); h.setAttribute('data-st', s.id); stage.appendChild(h);
+    stEls[s.id] = { g: g, h: h };
+  }
+  function paintSt(s) {
+    var e = stEls[s.id]; if (!e) return; var vert = s.dir === 'n' || s.dir === 's', run = vert ? s.d : s.w, n = Math.max(3, Math.round(run / .9)), i, d = '';
+    for (i = 1; i < n; i++) { var u = run * i / n; d += vert ? 'M' + s.x + ' ' + (s.y + u) + 'H' + (s.x + s.w) : 'M' + (s.x + u) + ' ' + s.y + 'V' + (s.y + s.d); }
+    var cx = s.x + s.w / 2, cy = s.y + s.d / 2, a, b, hx, hy;                                // an arrow in the direction that goes up
+    if (s.dir === 'n') { a = [cx, s.y + s.d - .8]; b = [cx, s.y + .8]; hx = [[-.5, .7], [.5, .7]]; hy = 0; }
+    else if (s.dir === 's') { a = [cx, s.y + .8]; b = [cx, s.y + s.d - .8]; hx = [[-.5, -.7], [.5, -.7]]; }
+    else if (s.dir === 'e') { a = [s.x + .8, cy]; b = [s.x + s.w - .8, cy]; hx = [[-.7, -.5], [-.7, .5]]; }
+    else { a = [s.x + s.w - .8, cy]; b = [s.x + .8, cy]; hx = [[.7, -.5], [.7, .5]]; }
+    var arrow = 'M' + a[0] + ' ' + a[1] + 'L' + b[0] + ' ' + b[1] + 'M' + (b[0] + hx[0][0]) + ' ' + (b[1] + hx[0][1]) + 'L' + b[0] + ' ' + b[1] + 'L' + (b[0] + hx[1][0]) + ' ' + (b[1] + hx[1][1]);
+    e.g.innerHTML = '<rect class="bm-st-r" x="' + s.x + '" y="' + s.y + '" width="' + s.w + '" height="' + s.d + '"/><path class="bm-st-t" d="' + d + '"/><path class="bm-st-a" d="' + arrow + '"/><text class="bm-st-n" x="' + (a[0] + (vert ? 0 : 0)) + '" y="' + (vert ? (s.dir === 'n' ? s.y + s.d - .1 : s.y + .9) : (cy + 1.7)) + '" text-anchor="middle">UP</text>';
+    e.h.style.left = (s.x / CW * 100) + '%'; e.h.style.top = (s.y / CH * 100) + '%'; e.h.style.width = (s.w / CW * 100) + '%'; e.h.style.height = (s.d / CH * 100) + '%';
+    e.h.setAttribute('aria-label', 'Staircase, ' + fmt(s.w) + ' by ' + fmt(s.d) + ' feet. The floor above gets an opening this size. Arrow keys move it, Delete removes it.');
+    e.g.classList.toggle('sel', selSt === s.id); sched3();
+  }
+  function selectStair(id) {
+    select(null); selSt = id; var s = getSt(id);
+    Object.keys(stEls).forEach(function (k) { stEls[k].g.classList.toggle('sel', +k === id); });
+    selName.textContent = s ? 'Staircase' : 'No room selected';
+    [inW, inD, btnRot, btnDel].forEach(function (x) { x.disabled = !s; }); inW.value = s ? fmt(s.w) : ''; inD.value = s ? fmt(s.d) : '';
+  }
+  function nearEdges(c) {                                                    // a staircase lines up with the walls of the rooms it sits in
+    var x = Math.round(c.x * 2) / 2, y = Math.round(c.y * 2) / 2, bx = 1.01, by = 1.01;
+    rooms.forEach(function (o) {
+      [o.x, o.x + o.w - c.w, o.x + o.w, o.x - c.w].forEach(function (v) { var dd = Math.abs(v - c.x); if (dd < bx) { bx = dd; x = v; } });
+      [o.y, o.y + o.d - c.d, o.y + o.d, o.y - c.d].forEach(function (v) { var dd = Math.abs(v - c.y); if (dd < by) { by = dd; y = v; } });
+    });
+    return { x: Math.max(0, Math.min(CW - c.w, x)), y: Math.max(0, Math.min(CH - c.d, y)) };
+  }
+  function addStairs(at) {
+    if (V.on) set3(false);
+    var w = STAIR.w, d = STAIR.d, c = { w: w, d: d }, cx, cy;
+    if (at) { cx = at.x; cy = at.y; }
+    else { var r = (sel && get(sel)) || rooms[rooms.length - 1]; if (r) { cx = r.x + r.w / 2; cy = r.y + r.d / 2; } else { cx = CW / 2; cy = CH / 2; } }
+    var best = null, bd = 1e9;
+    for (var dy = -20; dy <= 20; dy++) for (var dx = -20; dx <= 20; dx++) {
+      var q = { x: Math.round((cx - w / 2 + dx) * 2) / 2, y: Math.round((cy - d / 2 + dy) * 2) / 2, w: w, d: d };
+      if (!stFree(q, null)) continue; var dist = Math.hypot(dx, dy); if (dist < bd) { bd = dist; best = q; }
+    }
+    if (!best) { msg('No space left for a staircase here.'); return null; }
+    var sn = nearEdges(best); if (stFree({ x: sn.x, y: sn.y, w: w, d: d }, null)) { best.x = sn.x; best.y = sn.y; }
+    var s = { id: nextSt++, x: best.x, y: best.y, w: w, d: d, dir: 'n' };
+    stairs.push(s); mkSt(s); paintSt(s); selectStair(s.id); totals();
+    if (G && !RM) G.from(stEls[s.id].g, { opacity: 0, duration: .35, ease: 'power2.out' });
+    msg(P.floors.length > P.cur + 1 ? 'The floor above now has an opening this size.' : 'Add a floor above: it will get an opening this size.');
+    return s;
+  }
+  function removeStair(id) {
+    var s = getSt(id); if (!s) return; var e = stEls[id];
+    stairs.splice(stairs.indexOf(s), 1); delete stEls[id]; if (e) { if (e.h.parentNode) e.h.parentNode.removeChild(e.h); if (e.g.parentNode) e.g.parentNode.removeChild(e.g); }
+    select(null); totals();
+  }
+  function resizeStair(s, w, d) {
+    var c = { x: Math.min(s.x, CW - w), y: Math.min(s.y, CH - d), w: w, d: d };
+    if (!stFree(c, s)) { msg('That size would overlap another staircase or leave the canvas.'); inW.value = fmt(s.w); inD.value = fmt(s.d); return false; }
+    s.x = c.x; s.y = c.y; s.w = w; s.d = d; paintSt(s); totals(); return true;
+  }
+  function rotateStair(s) {
+    var ord = ['n', 'e', 's', 'w'], nd = ord[(ord.indexOf(s.dir) + 1) % 4], vertNow = s.dir === 'n' || s.dir === 's', vertNext = nd === 'n' || nd === 's';
+    if (vertNow === vertNext) { s.dir = nd; paintSt(s); totals(); return; }                     // a quarter turn swaps width and depth around the centre
+    var w = s.d, d = s.w, c = { x: Math.max(0, Math.min(CW - w, s.x + (s.w - w) / 2)), y: Math.max(0, Math.min(CH - d, s.y + (s.d - d) / 2)), w: w, d: d };
+    c.x = Math.round(c.x * 2) / 2; c.y = Math.round(c.y * 2) / 2;
+    if (!stFree(c, s)) { msg('There is no room to turn it here.'); return; }
+    s.x = c.x; s.y = c.y; s.w = w; s.d = d; s.dir = nd; inW.value = fmt(s.w); inD.value = fmt(s.d); paintSt(s); totals();
+  }
+  function moveStair(e) {
+    var s = stDrag && getSt(stDrag.id); if (!s) return; var p = pt(e);
+    var c = nearEdges({ x: p.x - stDrag.ox, y: p.y - stDrag.oy, w: s.w, d: s.d }); c.w = s.w; c.d = s.d;
+    if (!stFree(c, s) || (c.x === s.x && c.y === s.y)) return;
+    s.x = c.x; s.y = c.y; stDrag.moved = true; paintSt(s);
+  }
+
   /* ---------- drawing a room ---------- */
   function mk(r) {
     var g = document.createElementNS(NS, 'g');
@@ -442,6 +610,7 @@
     e.g.setAttribute('transform', 'translate(' + o.x + ' ' + o.y + ')');
     e.h.style.left = (o.x / CW * 100) + '%'; e.h.style.top = (o.y / CH * 100) + '%'; e.h.style.width = (o.w / CW * 100) + '%'; e.h.style.height = (o.d / CH * 100) + '%';
     e.r.setAttribute('width', o.w); e.r.setAttribute('height', o.d); e.r.style.fill = r.c;
+    ['void', 'balcony', 'courtyard'].forEach(function (k) { e.g.classList.toggle('k-' + k, r.kind === k); });
     var fs = Math.max(.8, Math.min(1.35, Math.min(o.w, o.d) / 5.2, o.w / (r.n.length * .62)));
     e.n.textContent = o.w >= 3.5 ? r.n : '';
     e.n.setAttribute('x', o.w / 2); e.n.setAttribute('y', o.d / 2 - fs * .12); e.n.style.fontSize = fs + 'px';
@@ -455,17 +624,18 @@
   function totals() {
     var area = Math.round(rooms.reduce(function (s, r) { return s + r.w * r.d; }, 0));
     var nd = ops.filter(function (q) { return q.k === 'door'; }).length, nw = ops.length - nd;
-    tot.textContent = rooms.length ? rooms.length + (rooms.length > 1 ? ' rooms' : ' room') + ' · ' + area.toLocaleString() + ' sq ft' + (nd ? ' · ' + nd + (nd > 1 ? ' doors' : ' door') : '') + (nw ? ' · ' + nw + (nw > 1 ? ' windows' : ' window') : '') : 'No rooms yet';
+    tot.textContent = rooms.length ? rooms.length + (rooms.length > 1 ? ' rooms' : ' room') + ' · ' + area.toLocaleString() + ' sq ft' + (nd ? ' · ' + nd + (nd > 1 ? ' doors' : ' door') : '') + (nw ? ' · ' + nw + (nw > 1 ? ' windows' : ' window') : '') + (stairs.length ? ' · ' + stairs.length + (stairs.length > 1 ? ' staircases' : ' staircase') : '') : 'No rooms yet';
     var any = allFloors().some(function (f) { return f.rooms.length; });
     empty.hidden = rooms.length > 0 || V.on; btnView.disabled = !any; if (!any && V.on) set3(false); sched3(); markEdited(); renderFloors(); root.dispatchEvent(new CustomEvent('bmchange')); btnClr.disabled = !rooms.length; btnReq.disabled = !rooms.length;
   }
   function select(id) {
     sel = id; if (selOp) { selOp = null; Object.keys(opEls).forEach(function (k) { opEls[k].g.classList.remove('sel'); }); }
+    if (selSt) { selSt = null; Object.keys(stEls).forEach(function (k) { stEls[k].g.classList.remove('sel'); }); }
     rooms.forEach(function (r) { els[r.id].g.classList.toggle('sel', r.id === id); });
     var r = id ? get(id) : null;
     selName.textContent = r ? r.n : 'No room selected';
-    [inW, inD, btnRot, btnDel].forEach(function (x) { x.disabled = !r; });
-    inW.value = r ? fmt(r.w) : ''; inD.value = r ? fmt(r.d) : '';
+    [inW, inD, btnRot, btnDel, inK].forEach(function (x) { x.disabled = !r; });
+    inW.value = r ? fmt(r.w) : ''; inD.value = r ? fmt(r.d) : ''; inK.value = r ? (r.kind || 'room') : 'room';
     if (r) layer.appendChild(els[r.id].g);                                   // bring the selected room to the front
   }
   function uniqueName(t) {
@@ -477,6 +647,7 @@
   /* ---------- add, move, resize, remove ---------- */
   function addType(k, at, nofly) {
     if (compOf(k)) return addComp(k, at);
+    if (k === 'stairs') return addStairs(at);
     var t = typeOf(k); if (!t) return null;
     if (V.on) set3(false);
     var spot;
@@ -510,7 +681,7 @@
       c.x = s.x; c.y = s.y;
     }
     var from = { x: r.x, y: r.y, w: r.w, d: r.d };
-    r.x = c.x; r.y = c.y; r.w = w; r.d = d;
+    r.x = c.x; r.y = c.y; r.w = w; r.d = d; r.spec = true;
     if (G && !RM) { G.killTweensOf(from); G.to(from, { x: r.x, y: r.y, w: r.w, d: r.d, duration: .35, ease: 'power3.out', onUpdate: function () { paint(r, from); }, onComplete: function () { paint(r); } }); }
     else paint(r);
     totals(); return true;
@@ -518,18 +689,23 @@
 
   /* ---------- the size boxes ---------- */
   function onSize() {
+    if (selSt) {
+      var s = getSt(selSt), sw = parseFloat(inW.value), sd = parseFloat(inD.value); if (!s || !(sw >= STMIN && sw <= STMAX && sd >= STMIN && sd <= STMAX)) return;
+      if (Math.abs(sw - s.w) < EPS && Math.abs(sd - s.d) < EPS) return; resizeStair(s, sw, sd); return;
+    }
     var r = sel && get(sel); if (!r) return;
     var w = parseFloat(inW.value), d = parseFloat(inD.value);
     if (!(w >= MIN && w <= MAX && d >= MIN && d <= MAX)) return;             // wait until the typed number is valid
     if (Math.abs(w - r.w) < EPS && Math.abs(d - r.d) < EPS) return;
     resizeTo(r, w, d, false);
   }
-  function clampBox(inp) { var v = parseFloat(inp.value); if (isNaN(v)) { var r = sel && get(sel); if (r) inp.value = fmt(inp === inW ? r.w : r.d); return; } inp.value = fmt(Math.max(MIN, Math.min(MAX, v))); onSize(); }
+  function clampBox(inp) { var v = parseFloat(inp.value); if (selSt) { var s = getSt(selSt); if (s && isNaN(v)) { inp.value = fmt(inp === inW ? s.w : s.d); return; } if (s) { inp.value = fmt(Math.max(STMIN, Math.min(STMAX, v))); onSize(); } return; } if (isNaN(v)) { var r = sel && get(sel); if (r) inp.value = fmt(inp === inW ? r.w : r.d); return; } inp.value = fmt(Math.max(MIN, Math.min(MAX, v))); onSize(); }
   inW.addEventListener('input', onSize); inD.addEventListener('input', onSize);
+  inK.addEventListener('change', function () { var r = sel && get(sel); if (!r) return; r.kind = inK.value === 'room' ? undefined : inK.value; paint(r); totals(); });
   inW.addEventListener('change', function () { clampBox(inW); }); inD.addEventListener('change', function () { clampBox(inD); });
-  btnRot.addEventListener('click', function () { var r = sel && get(sel); if (r && resizeTo(r, r.d, r.w, true)) { inW.value = fmt(r.w); inD.value = fmt(r.d); } });
-  btnDel.addEventListener('click', function () { if (selOp) removeOp(selOp); else if (sel) removeRoom(sel); });
-  btnClr.addEventListener('click', function () { select(null); wipe(); rooms = []; ops = []; P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops; totals(); msg('Cleared this floor.'); });
+  btnRot.addEventListener('click', function () { if (selSt) { var ss = getSt(selSt); if (ss) rotateStair(ss); return; } var r = sel && get(sel); if (r && resizeTo(r, r.d, r.w, true)) { inW.value = fmt(r.w); inD.value = fmt(r.d); } });
+  btnDel.addEventListener('click', function () { if (selSt) removeStair(selSt); else if (selOp) removeOp(selOp); else if (sel) removeRoom(sel); });
+  btnClr.addEventListener('click', function () { select(null); wipe(); rooms = []; ops = []; stairs = []; P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops; P.floors[P.cur].stairs = stairs; totals(); msg('Cleared this floor.'); });
   btnReq.addEventListener('click', function () {
     if (!rooms.length) return;
     var area = Math.round(rooms.reduce(function (s, r) { return s + r.w * r.d; }, 0));
@@ -540,10 +716,12 @@
 
   /* ---------- dragging a placed room ---------- */
   stage.addEventListener('pointerdown', function (e) {
+    var sh = e.target.closest && e.target.closest('.bm-stx');
+    if (sh) { var st0 = getSt(+sh.getAttribute('data-st')); if (!st0 || e.button > 0) return; selectStair(st0.id); var pp = pt(e); stDrag = { id: st0.id, ox: pp.x - st0.x, oy: pp.y - st0.y, moved: false }; try { sh.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); return; }
     var oh = e.target.closest && e.target.closest('.bm-op');
     if (oh) { var op = getOp(+oh.getAttribute('data-op')); if (!op || e.button > 0) return; selectOp(op.id); opDrag = { op: op, moved: false }; try { oh.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); return; }
     var g = e.target.closest && e.target.closest('.bm-hit');
-    if (!g) { if (sel || selOp) select(null); return; }
+    if (!g) { if (sel || selOp || selSt) select(null); return; }
     if (e.button > 0) return;
     var id = +g.getAttribute('data-id'), r = get(id); if (!r) return;
     select(id);
@@ -552,6 +730,7 @@
     e.preventDefault();
   });
   stage.addEventListener('pointermove', function (e) {
+    if (stDrag) { moveStair(e); return; }
     if (opDrag) { moveOp(e); return; }
     if (!drag) return;
     var r = get(drag.id); if (!r) return;
@@ -563,6 +742,7 @@
     els[r.id].g.classList.toggle('bad', !free(r, r.id));
   });
   function endDrag() {
+    if (stDrag) { if (stDrag.moved) { markEdited(); root.dispatchEvent(new CustomEvent('bmchange')); } stDrag = null; return; }
     if (opDrag) { if (opDrag.moved) markEdited(); opDrag = null; return; }
     if (!drag) return;
     magG.innerHTML = '';
@@ -576,6 +756,16 @@
   }
   stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
   stage.addEventListener('keydown', function (e) {                           // keyboard: arrows move the focused room, Delete removes it
+    var sg0 = e.target.closest && e.target.closest('.bm-stx');
+    if (sg0) {
+      var s2 = getSt(+sg0.getAttribute('data-st')); if (!s2) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectStair(s2.id); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeStair(s2.id); return; }
+      var sx = 0, sy = 0, stp = e.shiftKey ? 5 : 1;
+      if (e.key === 'ArrowLeft') sx = -stp; else if (e.key === 'ArrowRight') sx = stp; else if (e.key === 'ArrowUp') sy = -stp; else if (e.key === 'ArrowDown') sy = stp; else return;
+      e.preventDefault(); var cc = { x: Math.max(0, Math.min(CW - s2.w, s2.x + sx)), y: Math.max(0, Math.min(CH - s2.d, s2.y + sy)), w: s2.w, d: s2.d };
+      if (stFree(cc, s2)) { s2.x = cc.x; s2.y = cc.y; paintSt(s2); markEdited(); } return;
+    }
     var og = e.target.closest && e.target.closest('.bm-op');
     if (og) {
       var oo = getOp(+og.getAttribute('data-op')); if (!oo) return;
@@ -628,7 +818,7 @@
       pd.tx = e.clientX; pd.ty = e.clientY; pd.attached = false; magG.innerHTML = '';
       var tt = typeOf(pd.k), br = svg.getBoundingClientRect();
       if (!(G && !RM)) { pd.ghost.style.left = e.clientX + 'px'; pd.ghost.style.top = e.clientY + 'px'; }
-      if (tt && !tt.comp && e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom) {
+      if (tt && !tt.comp && !tt.stair && e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom) {
         var q = pt(e), s = magnet({ x: q.x - tt.w / 2, y: q.y - tt.d / 2, w: tt.w, d: tt.d }, 0);
         showMag({ id: 0, w: tt.w, d: tt.d }, s);
         if (s.attached) {                                                    // the tile jumps onto the edge it is pulled to
@@ -654,23 +844,25 @@
   function wipe() {                                                          // take the current floor off the canvas
     rooms.forEach(function (r) { var e = els[r.id]; if (e) { rm(e.g); rm(e.h); } });
     ops.forEach(function (q) { var e = opEls[q.id]; if (e) { rm(e.g); rm(e.h); } });
+    stairs.forEach(function (s) { var e = stEls[s.id]; if (e) { rm(e.g); rm(e.h); } }); stEls = {}; selSt = null;
     els = {}; opEls = {}; seams.innerHTML = ''; sel = null; selOp = null;
   }
   function build(i) {                                                        // put floor i on the canvas
-    P.cur = i; rooms = P.floors[i].rooms; ops = P.floors[i].ops; els = {}; opEls = {};
+    P.cur = i; rooms = P.floors[i].rooms; ops = P.floors[i].ops; if (!P.floors[i].stairs) P.floors[i].stairs = []; stairs = P.floors[i].stairs; els = {}; opEls = {}; stEls = {};
     rooms.forEach(function (r) { mk(r); paint(r); });
     ops.forEach(function (q) { mkOp(q); var rr = get(q.rid); if (rr) paintOp(q, rr); });
+    stairs.forEach(function (s) { mkSt(s); paintSt(s); });
     drawUnder(); select(null);
   }
   function switchFloor(i) {
     if (i === P.cur || !P.floors[i]) return;
-    loading = true; select(null); P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops; wipe(); build(i); totals(); loading = false;
+    loading = true; select(null); P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops; P.floors[P.cur].stairs = stairs; wipe(); build(i); totals(); loading = false;
     if (G && !RM) G.from(stage, { opacity: .55, duration: .35, ease: 'power2.out' });
   }
   function addFloor(copy) {
     if (P.floors.length >= 4) { msg('Up to 4 floors.'); return; }
-    P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops;
-    var nf = { rooms: [], ops: [] };
+    P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops; P.floors[P.cur].stairs = stairs;
+    var nf = { rooms: [], ops: [], stairs: [] };
     if (copy) {
       var map = {}; rooms.forEach(function (r) { var c = {}; for (var k in r) c[k] = r[k]; c.id = nextId++; map[r.id] = c.id; nf.rooms.push(c); });
       ops.forEach(function (q) { var c = {}; for (var k in q) c[k] = q[k]; c.id = nextOp++; c.rid = map[q.rid]; nf.ops.push(c); });
@@ -697,10 +889,10 @@
 
   /* load a whole plan: floors of rooms (in feet) with doors and windows given as points that snap to the nearest wall */
   function loadPlan(plan) {
-    loading = true; select(null); wipe(); nextId = 1; nextOp = 1;
+    loading = true; select(null); wipe(); nextId = 1; nextOp = 1; nextSt = 1;
     var fl = [], skipped = 0, kept = 0;
     (plan.floors || []).forEach(function (f) {
-      var fr = { rooms: [], ops: [] };
+      var fr = { rooms: [], ops: [], stairs: [] };
       (f.rooms || []).slice().sort(function (a, b) { return b.w * b.d - a.w * a.d; }).forEach(function (q) {
         var w = Math.round(q.w * 2) / 2, d = Math.round(q.d * 2) / 2, x = Math.round(q.x * 2) / 2, y = Math.round(q.y * 2) / 2, c = { x: x, y: y, w: w, d: d };
         if (w < MIN || d < MIN || w > MAX || d > MAX || x < 0 || y < 0 || x + w > CW + EPS || y + d > CH + EPS || fr.rooms.some(function (o) { return hit(c, o); })) { skipped++; return; }
@@ -712,9 +904,10 @@
         if (!tg || clash(tg, w, null, fr.ops)) return;
         fr.ops.push({ id: nextOp++, k: o.k, rid: tg.rid, edge: tg.edge, o: tg.o, w: w });
       });
+      (f.stairs || []).forEach(function (s) { var c = { x: s.x, y: s.y, w: s.w || 3.5, d: s.d || 10 }; if (c.x >= 0 && c.y >= 0 && c.x + c.w <= CW && c.y + c.d <= CH && !fr.stairs.some(function (q) { return stHit(c, q); })) fr.stairs.push({ id: nextSt++, x: c.x, y: c.y, w: c.w, d: c.d, dir: s.dir || 'n' }); });
       fl.push(fr);
     });
-    if (!fl.length) fl = [{ rooms: [], ops: [] }];
+    if (!fl.length) fl = [{ rooms: [], ops: [], stairs: [] }];
     P.floors = fl; P.origin = plan.origin || 'plan'; P.originName = plan.name || '';
     build(0); totals(); P.edited = false; loading = false;
     if (G && !RM) G.from(layer, { opacity: 0, duration: .5, ease: 'power2.out' });
@@ -723,7 +916,7 @@
   function summary() {
     var fl = allFloors().map(function (f, i) {
       var a = 0, nd = 0; f.rooms.forEach(function (r) { a += r.w * r.d; }); f.ops.forEach(function (q) { if (q.k === 'door') nd++; });
-      return { name: 'Floor ' + (i + 1), rooms: f.rooms.length, area: Math.round(a), doors: nd, windows: f.ops.length - nd, names: f.rooms.map(function (r) { return r.n; }) };
+      return { name: 'Floor ' + (i + 1), rooms: f.rooms.length, area: Math.round(a), doors: nd, windows: f.ops.length - nd, stairs: (f.stairs || []).length, names: f.rooms.map(function (r) { return r.n; }) };
     });
     var every = []; allFloors().forEach(function (f) { every = every.concat(f.rooms); }); var bb = bbox(every), tot = 0; fl.forEach(function (f) { tot += f.area; });
     var g = P.floors.length ? flr(0).rooms : [], ga = 0; g.forEach(function (r) { ga += r.w * r.d; });
@@ -731,23 +924,45 @@
   }
 
   function serialize() {
-    P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops;
-    return { v: 1, floors: P.floors, site: P.site, roof: P.roof, facade: P.facade, origin: P.origin, originName: P.originName, edited: P.edited };
+    P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops; P.floors[P.cur].stairs = stairs;
+    return { v: 1, cfg: P.cfg, cfgSpec: P.cfgSpec, floors: P.floors, site: P.site, roof: P.roof, facade: P.facade, origin: P.origin, originName: P.originName, edited: P.edited };
   }
   function restore(d) {                                                      // put a saved project back on the canvas
     if (!d || !d.floors || !d.floors.length) return false;
     loading = true; select(null); wipe();
     var mr = 0, mo = 0; d.floors.forEach(function (f) { (f.rooms || []).forEach(function (r) { mr = Math.max(mr, r.id); }); (f.ops || []).forEach(function (q) { mo = Math.max(mo, q.id); }); });
     nextId = mr + 1; nextOp = mo + 1;
-    P.floors = d.floors.map(function (f) { return { rooms: f.rooms || [], ops: f.ops || [] }; });
-    P.roof = d.roof || P.roof; P.facade = d.facade || P.facade; P.origin = d.origin || 'scratch'; P.originName = d.originName || '';
+    P.floors = d.floors.map(function (f) { return { rooms: f.rooms || [], ops: f.ops || [], stairs: f.stairs || [] }; });
+    var ms = 0; P.floors.forEach(function (f) { f.stairs.forEach(function (s) { ms = Math.max(ms, s.id); }); }); nextSt = ms + 1;
+    P.roof = d.roof || P.roof; P.facade = d.facade || P.facade;
+    if (d.cfg) { for (var ck2 in P.cfg0) P.cfg[ck2] = d.cfg[ck2] > 0 ? d.cfg[ck2] : P.cfg0[ck2]; P.cfgSpec = d.cfgSpec || {}; applyCfg(); } P.origin = d.origin || 'scratch'; P.originName = d.originName || '';
     build(0); totals(); P.edited = !!d.edited; loading = false; return true;
+  }
+
+  function floorsData() { return allFloors().map(function (f) { return { rooms: f.rooms, ops: f.ops || [], stairs: f.stairs || [] }; }); }
+  function setCfg(k, v) {
+    v = parseFloat(v); if (!(k in P.cfg0) || !(v > 0)) return;
+    P.cfg[k] = v; P.cfgSpec[k] = true; applyCfg(); markEdited();
+    if (V.on) { build3(); render3(); } root.dispatchEvent(new CustomEvent('bmchange'));
+  }
+  function resetCfg() { for (var k in P.cfg0) P.cfg[k] = P.cfg0[k]; P.cfgSpec = {}; applyCfg(); if (V.on) { build3(); render3(); } root.dispatchEvent(new CustomEvent('bmchange')); }
+  function assumptions() {                                                  // what the plan does not say, so we assumed it, versus what you set
+    var c = P.cfg, s = P.cfgSpec, L = [], fl = floorsData(), nr = 0, ns = 0;
+    [['wall', 'Ceiling height', c.wall + ' ft'], ['slab', 'Floor slab thickness', c.slab + ' ft'], ['thick', 'Wall thickness', Math.round(c.thick * 12) + ' in'], ['pitch', 'Roof pitch', c.pitch + ':12'], ['overhang', 'Roof overhang', c.overhang + ' ft'], ['sill', 'Window sill height', c.sill + ' ft'], ['winH', 'Window height', c.winH + ' ft'], ['doorH', 'Door height', c.doorH + ' ft']].forEach(function (r) { L.push({ key: r[0], label: r[1], value: r[2], spec: !!s[r[0]] }); });
+    fl.forEach(function (f) { f.rooms.forEach(function (r) { nr++; if (r.spec) ns++; }); });
+    L.push({ key: 'rooms', label: 'Room sizes', value: ns + ' of ' + nr + ' set by you; the rest are preset or estimated', spec: nr > 0 && ns === nr });
+    return L;
+  }
+  function verifyModel() {
+    var fd = floorsData(), g = window.UBCGeom, rp = g ? g.roofPlan(fd, P.cfg, P.roof.type) : null, v = g ? g.verify(fd, P.cfg, P.site, rp) : { errors: [], warnings: [], notes: ['The model checker did not load.'] };
+    v.assumed = assumptions(); v.roof = rp ? rp.masses : []; return v;
   }
 
   select(null); renderFloors(); totals();
   window.UBCBuilder = {
+    cfg: function () { return P.cfg; }, setCfg: setCfg, resetCfg: resetCfg, verify: verifyModel, assumptions: assumptions,
     serialize: serialize, restore: restore,                                                      // read-only view, used for testing, plus the hooks the project steps use
-    load: loadPlan, summary: summary, setExt: setExt, view: view, redraw: function () { if (V.on) draw3(); }, envelope: envelope, canvas: { w: CW, d: CH },
+    load: loadPlan, summary: summary, setExt: setExt, view: view, redraw: function () { if (V.on) { build3(); render3(); } }, envelope: envelope, canvas: { w: CW, d: CH },
     floors: function () { return P.floors.length; }, floor: function () { return P.cur; }, switchFloor: switchFloor,                                                      // read-only view, used for testing
     rooms: function () { return rooms.map(function (r) { return { id: r.id, k: r.k, n: r.n, x: r.x, y: r.y, w: r.w, d: r.d }; }); },
     openings: function () { return ops.map(function (q) { return { id: q.id, k: q.k, rid: q.rid, edge: q.edge, o: q.o, w: q.w }; }); },

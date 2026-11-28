@@ -208,3 +208,44 @@ html .hero.intro .htop{position:relative;width:auto;height:auto;margin:0 auto;pa
 html .hero.intro h1{max-width:17ch;margin:0 auto;text-align:center;font-size:clamp(2.4rem,6.4vw,5.6rem)!important;line-height:1.04!important;letter-spacing:-.04em!important}
 @keyframes introFree{to{position:static;left:auto;visibility:visible;opacity:1;pointer-events:auto}}
 html .hero.intro .bm{animation:introFree 0s 14s forwards}
+
+/* 3D: white faces, black edges, labels laid over the floor */
+.bm-3{overflow:hidden;background:#f7f8f9}
+.bm-3[hidden]{display:none}
+.bm-lbls{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.bm-lbl{position:absolute;transform:translate(-50%,-50%);font:600 12px/1 Inter,system-ui,sans-serif;color:#000;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}
+
+/* staircases, and the opening they make in the floor above */
+.bm-stx{z-index:2;cursor:grab}
+.bm-st-r{fill:#fff;stroke:#000;stroke-width:2px;vector-effect:non-scaling-stroke}
+.bm-st-t{fill:none;stroke:#000;stroke-width:1px;vector-effect:non-scaling-stroke}
+.bm-st-a{fill:none;stroke:#000;stroke-width:1.6px;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.bm-st-n{font:600 .9px Inter,sans-serif;fill:#000;pointer-events:none}
+.bm-stair.sel .bm-st-r,.bm-stair.sel .bm-st-a,.bm-stair.sel .bm-st-t{stroke:#B3152B}
+.bm-open rect{fill:url(#bmHatch);stroke:#000;stroke-width:1.5px;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+.bm-open text{font:600 .85px Inter,sans-serif;fill:#000;paint-order:stroke;stroke:#fff;stroke-width:.25px;pointer-events:none}
+
+/* space types: open to below, balcony, courtyard or shaft */
+.bm-room.k-void .bm-r{fill:url(#bmHatch)!important;stroke-dasharray:7 4}
+.bm-room.k-balcony .bm-r{stroke-dasharray:3 3;fill:#fafafa!important}
+.bm-room.k-courtyard .bm-r{fill:#ececec!important;stroke-dasharray:1 4;stroke-linecap:round}
+.bm-edit select{min-height:40px;padding:0 8px;border:1px solid var(--rule-strong,rgba(30,34,40,.28));border-radius:0;font:500 .875rem/1 var(--font-text,Inter,sans-serif);background:#fff;color:var(--ink,#0B2233);max-width:210px}
+.bm-edit select:disabled{background:#f4f6f8;color:#9aa6b0}
+
+/* building settings, model check, and the 3D banner */
+.pj-det{border:1px solid var(--rule-strong,rgba(30,34,40,.28));background:#fff;padding:0}
+.pj-det>summary{cursor:pointer;padding:12px 16px;font:600 .875rem/1.2 var(--font-text,Inter,sans-serif);color:var(--ink,#0B2233);list-style:none;display:flex;gap:8px;align-items:center}
+.pj-det>summary::-webkit-details-marker{display:none}
+.pj-det>summary:after{content:"+";margin-left:auto;font:600 1.1rem/1 var(--font-mono,monospace)}
+.pj-det[open]>summary:after{content:"–"}
+.pj-det>*:not(summary){margin:0 16px 14px}
+.pj-det.bad{border-color:#B3152B}
+.pj-sgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;margin-bottom:12px}
+.pj-sgrid label{display:grid;gap:5px;font:500 .78rem/1.2 var(--font-text,Inter,sans-serif);color:var(--ink,#0B2233)}
+.pj-inp{display:flex;align-items:center;border:1px solid var(--rule-strong,rgba(30,34,40,.28));background:#fff}.pj-inp input{flex:1;min-width:0;border:0;padding:8px;font:500 .9rem/1 var(--font-text,Inter,sans-serif);background:transparent;outline:0}.pj-inp i{font:normal .75rem/1 var(--font-mono,monospace);color:var(--mute,#5B6B78);padding:0 8px}
+.pj-tag{display:inline-block;margin-left:6px;padding:2px 6px;border:1px solid rgba(30,34,40,.35);font:600 .6rem/1.2 var(--font-mono,monospace);letter-spacing:.06em;text-transform:uppercase;color:var(--mute,#5B6B78)}
+.pj-tag.on{background:#0B0C0E;color:#fff;border-color:#0B0C0E}
+#pjCheckB h3{margin:12px 0 6px;font:600 .72rem/1 var(--font-mono,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--mute,#5B6B78)}
+.pj-list{margin:0;padding:0 0 0 18px;display:grid;gap:5px;font-size:.84rem;line-height:1.4;color:var(--ink,#0B2233)}.pj-list.e{color:#B3152B}
+.pj-banner{position:absolute;left:12px;top:12px;z-index:6;padding:8px 12px;border:1px solid #0B0C0E;border-radius:0;background:#fff;color:#0B0C0E;font:600 .78rem/1.2 var(--font-text,Inter,sans-serif);cursor:pointer}.pj-banner.bad{background:#B3152B;border-color:#B3152B;color:#fff}.pj-banner[hidden]{display:none}
+@media(max-width:1000px){.pj-sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
