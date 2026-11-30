@@ -59,7 +59,7 @@
   }
 
   /* ---------- markup ---------- */
-  var STEPS = [['site', 'Site'], ['plan', 'Plan'], ['roof', 'Roof and elevation'], ['submit', 'Review and submit']];
+  var STEPS = [['site', 'Site'], ['plan', 'Plan'], ['roof', 'Roof and elevation'], ['tour', 'Walkthrough'], ['submit', 'Review and submit']];
   var nav = document.createElement('div'); nav.className = 'pj-flow'; nav.id = 'pjFlow'; nav.setAttribute('aria-label', 'Steps');
   nav.innerHTML = STEPS.map(function (s, i) { return '<button type="button" data-s="' + s[0] + '"><b>' + (i + 1) + '</b><span>' + s[1] + '</span></button>'; }).join('');
   root.insertBefore(nav, root.firstChild);
@@ -95,7 +95,7 @@
     '<div class="pj-row"><span class="pj-l">Roof material</span>' + opts('mat', MATS, P.roof.mat) + '</div>' +
     '<div class="pj-row"><span class="pj-l">Wall style</span>' + opts('style', WALLS, P.facade.style) + '</div>' +
     '<p class="pj-note">The roof is built from the shapes of your floors: each block of rooms gets its own roof, and where they meet the ridges, hips and valleys are worked out exactly. Lower parts such as a garage get a roof that leans on the wall above. Pitch and overhang are assumptions you can change below. Our engineers detail the real roof framing.</p>' +
-    '<div class="pj-act"><button type="button" class="skb" data-go="plan">Back to the plan</button><button type="button" class="btn" data-go="submit">Review and submit</button></div>';
+    '<div class="pj-act"><button type="button" class="skb" data-go="plan">Back to the plan</button><button type="button" class="btn" data-go="tour">Next: walkthrough</button></div>';
   main.appendChild(roof);
 
   var hint = document.createElement('p'); hint.className = 'pj-hint'; hint.id = 'pjHint'; main.appendChild(hint);
@@ -111,6 +111,14 @@
   var next = document.createElement('button'); next.type = 'button'; next.className = 'btn'; next.id = 'pjNext'; next.textContent = 'Next: roof and elevation';
   $('.bm-act').appendChild(next);
 
+  var tourP = document.createElement('section'); tourP.className = 'pj-pane pj-tour'; tourP.id = 'pjTour'; tourP.setAttribute('aria-label', 'Walkthrough');
+  tourP.innerHTML = '<h2>Walk through your home</h2><p class="pj-lead">A furnished model of your plan. Walk it, see it from above, change the style and the time of day, or let it show you around.</p><div class="pj-tourhost" id="pjTourHost"></div>' +
+    '<details class="pj-det" id="pjShare"><summary>Share with a client</summary><p class="pj-note">Creates a link that opens a welcome screen and this walkthrough. Fill in what you want the client to see.</p><div class="pj-grid">' +
+    '<label>Project name<input id="shName" type="text" placeholder="The Elm Street Home"></label><label>Address<input id="shAddr" type="text" placeholder="12 Elm Street"></label><label>Price<input id="shPrice" type="text" placeholder="$245,000"></label>' +
+    '<label>Your name<input id="shWho" type="text" placeholder="Your name"></label><label>Phone<input id="shTel" type="tel" placeholder="Your phone"></label></div>' +
+    '<div class="pj-act"><button type="button" class="skb" id="shOpen">Open client view</button><button type="button" class="btn" id="shCopy">Copy client link</button></div><p class="pj-note" id="shMsg" role="status"></p></details>' +
+    '<div class="pj-act"><button type="button" class="skb" data-go="roof">Back to roof and elevation</button><button type="button" class="btn" data-go="submit">Review and submit</button></div>';
+  main.appendChild(tourP); root.appendChild(tourP);
   var sub = document.createElement('section'); sub.className = 'pj-pane pj-submit'; sub.id = 'pjSubmit'; sub.setAttribute('aria-label', 'Review and submit');
   root.appendChild(sub);
 
@@ -185,19 +193,21 @@
   P.step = 'plan';
   function setStep(s) {
     var any = B.summary().rooms > 0;
-    if ((s === 'roof' || s === 'submit') && !any) { s = 'plan'; }
+    if ((s === 'roof' || s === 'tour' || s === 'submit') && !any) { s = 'plan'; }
+    var wasTour = P.step === 'tour'; if (wasTour && s !== 'tour') stopTour();
     P.step = s; root.setAttribute('data-step', s);
     $$('.pj-flow button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-s') === s); b.setAttribute('aria-current', b.getAttribute('data-s') === s ? 'step' : 'false'); });
     if (s === 'roof') B.setExt(true); else B.setExt(false);
     if (s === 'submit') renderSubmit();
+    if (s === 'tour') startTourStep();
     applySite(); syncEntry();
-    var pane = s === 'site' ? site : s === 'submit' ? sub : s === 'roof' ? roof : null;
+    var pane = s === 'site' ? site : s === 'submit' ? sub : s === 'roof' ? roof : s === 'tour' ? tourP : null;
     if (G && !RM && pane) G.from(pane, { opacity: 0, y: 12, duration: .4, ease: 'power2.out', clearProps: 'all' });
     syncNav();
   }
   function syncNav() {
     var any = B.summary().rooms > 0;
-    $$('.pj-flow button').forEach(function (b) { var k = b.getAttribute('data-s'); b.disabled = (k === 'roof' || k === 'submit') && !any; });
+    $$('.pj-flow button').forEach(function (b) { var k = b.getAttribute('data-s'); b.disabled = (k === 'roof' || k === 'tour' || k === 'submit') && !any; });
   }
   root.addEventListener('click', function (e) {
     var g = e.target.closest('[data-go]'); if (g) { setStep(g.getAttribute('data-go')); return; }
@@ -215,6 +225,22 @@
     if (k === 'roof') P.roof.type = v; else if (k === 'mat') P.roof.mat = v; else if (k === 'style') P.facade.style = v; else if (k === 'color') P.facade.color = v;
     B.redraw(); save();
   });
+
+  /* ---------- the walkthrough step ---------- */
+  var tourInst = null, tourGen = 0;
+  function tourData() { var d = B.data(); d.meta = { name: $('#shName').value.trim(), address: $('#shAddr').value.trim() || (P.site && P.site.address) || '', price: $('#shPrice').value.trim(), contactName: $('#shWho').value.trim(), phone: $('#shTel').value.trim() }; return d; }
+  function startTourStep() {
+    stopTour(); var host = $('#pjTourHost'), g = ++tourGen; host.innerHTML = '<p class="pj-note">Furnishing your home…</p>';
+    if (!window.UBCTour) { host.innerHTML = '<p class="pj-note">The walkthrough did not load.</p>'; return; }
+    var box = document.createElement('div'); box.className = 'tr-box'; setTimeout(function () {
+      if (g !== tourGen) return; host.innerHTML = ''; host.appendChild(box);
+      window.UBCTour.mount(box, tourData(), { onReady: function (t) { var c = t.selfCheck(); t.ui_.check.textContent = c.issues.length ? 'Checked against your plan: ' + c.issues.length + ' differences, see the model check.' : 'Checked against your plan: all ' + c.rooms + ' rooms, ' + c.walls + ' wall stretches and every opening match.'; } }, function (err, t) { if (g !== tourGen) { if (t) t.dispose(); return; } if (err) { host.innerHTML = '<p class="pj-note">The 3D view could not start in this browser.</p>'; return; } tourInst = t; });
+    }, 30);
+  }
+  function stopTour() { tourGen++; if (tourInst) { tourInst.dispose(); tourInst = null; } }
+  function link() { return window.UBCTour.encode(tourData()).then(function (s) { return location.origin + location.pathname + '#tour=' + s; }); }
+  $('#shCopy').addEventListener('click', function () { link().then(function (l) { var m = $('#shMsg'); try { navigator.clipboard.writeText(l).then(function () { m.textContent = 'Link copied. Anyone with it can open the walkthrough.'; }, function () { m.textContent = l; }); } catch (e) { m.textContent = l; } }); });
+  $('#shOpen').addEventListener('click', function () { link().then(function (l) { window.open(l, '_blank'); }); });
 
   /* ---------- review and submit ---------- */
   function renderSubmit() {

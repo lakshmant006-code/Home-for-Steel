@@ -257,3 +257,8 @@ html .hero p.pj-limit{max-width:none!important;margin:0!important;text-align:lef
 #showroomPage .bm{width:100%;max-width:1240px;margin:0 auto}
 #showroomPage .sheet{padding-bottom:48px}
 #showroomHost{margin-top:18px}
+
+#roomBuilder[data-step="tour"] .bm-wrap,#roomBuilder[data-step="tour"] .pj-site,#roomBuilder[data-step="tour"] .pj-roof,#roomBuilder[data-step="tour"] .pj-submit{display:none}
+#roomBuilder[data-step="site"] .pj-tour,#roomBuilder[data-step="plan"] .pj-tour,#roomBuilder[data-step="roof"] .pj-tour,#roomBuilder[data-step="submit"] .pj-tour{display:none}
+#roomBuilder[data-step="tour"] .pj-det.pj-check-box,#roomBuilder[data-step="tour"] #pjSettings{display:none}
+.pj-tour .pj-act{justify-content:space-between}

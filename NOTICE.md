@@ -20,3 +20,10 @@ English language data (`eng.traineddata`, "best" integer model): Apache License 
 ## three.js
 
 Draws the 3D model of the plan in the browser (`assets/vendor/three.min.js`, r128). MIT licence, https://github.com/mrdoob/three.js
+
+## Walkthrough furniture and loader
+
+- Furniture models in `assets/tour/vinish/`: "Three-Seat Sofa", "Armchair", "Coffee Table", "Dining Table", "Dining Chair", "Double Bed", "Wardrobe", "Bookshelf", "Floor Lamp", "Office Desk", "Office Chair" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Unmodified except for scaling and tinting fabric colours in the viewer.
+- Furniture models in `assets/tour/furniture/`: KayKit Furniture Bits by Kay Lousberg, CC0 1.0 (licence file included).
+- `assets/vendor/GLTFLoader.js`: three.js r128, MIT.
+- Materials (wood, stone, plaster, tile) are drawn in the browser, so no texture files are used.

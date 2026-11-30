@@ -970,6 +970,8 @@
   select(null); renderFloors(); totals();
   window.UBCBuilder = {
     setLimit: function (sqft, floors, label) { P.limit = sqft || 0; P.maxFloors = floors || 4; P.limitLabel = label || ''; renderFloors(); root.dispatchEvent(new CustomEvent('bmchange')); }, area: areaAll,
+    lib: { wallSegs: wallSegs, opsOn: opsOn, geo: geo, compOf: compOf },
+    data: function () { return JSON.parse(JSON.stringify({ floors: floorsData(), cfg: P.cfg, roof: P.roof, site: P.site, mode: P.originName })); },
     cfg: function () { return P.cfg; }, setCfg: setCfg, resetCfg: resetCfg, verify: verifyModel, assumptions: assumptions,
     serialize: serialize, restore: restore,                                                      // read-only view, used for testing, plus the hooks the project steps use
     load: loadPlan, summary: summary, setExt: setExt, view: view, redraw: function () { if (V.on) { build3(); render3(); } }, envelope: envelope, canvas: { w: CW, d: CH },
