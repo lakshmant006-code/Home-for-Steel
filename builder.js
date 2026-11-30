@@ -170,6 +170,53 @@
     envG.innerHTML = '<rect class="bm-env" x="' + (CW - w) / 2 + '" y="' + (CH - d) / 2 + '" width="' + w + '" height="' + d + '"/>';
   }
   var gliding = false, magG = document.createElementNS(NS, 'g'); magG.setAttribute('pointer-events', 'none'); svg.appendChild(magG);
+  var wallsG = document.createElementNS(NS, 'g'), liqG = document.createElementNS(NS, 'g'), liq = null;
+  wallsG.setAttribute('pointer-events', 'none'); liqG.setAttribute('pointer-events', 'none'); svg.insertBefore(wallsG, seams); svg.appendChild(liqG);
+  function neigh(r, s) {                                                     // the rooms this room touches when it sits at s, and along which stretch
+    var out = [];
+    rooms.forEach(function (o) {
+      if (o.id === r.id) return;
+      var oy0 = Math.max(s.y, o.y), oy1 = Math.min(s.y + r.d, o.y + o.d), ox0 = Math.max(s.x, o.x), ox1 = Math.min(s.x + r.w, o.x + o.w);
+      if (oy1 - oy0 > .5) { if (Math.abs(s.x - (o.x + o.w)) < .01) out.push({ o: o, v: true, side: 'L', a: oy0, b: oy1, edge: o.x + o.w }); if (Math.abs(s.x + r.w - o.x) < .01) out.push({ o: o, v: true, side: 'R', a: oy0, b: oy1, edge: o.x }); }
+      if (ox1 - ox0 > .5) { if (Math.abs(s.y - (o.y + o.d)) < .01) out.push({ o: o, v: false, side: 'T', a: ox0, b: ox1, edge: o.y + o.d }); if (Math.abs(s.y + r.d - o.y) < .01) out.push({ o: o, v: false, side: 'B', a: ox0, b: ox1, edge: o.y }); }
+    });
+    return out;
+  }
+  function drawLiquid() {                                                    // two walls pulled toward each other stretch into a liquid bridge that thins as they part
+    liqG.innerHTML = ''; if (!liq) return; var r = liq.r, e = els[r.id], d = ''; if (!e) return;
+    liq.nbs.forEach(function (n) {
+      var gap, dir, a = n.a, b = n.b;
+      if (n.v) { gap = n.side === 'L' ? e.v.x - n.edge : n.edge - (e.v.x + r.w); dir = n.side === 'L' ? 1 : -1; var va = Math.max(e.v.y, n.o.y), vb = Math.min(e.v.y + r.d, n.o.y + n.o.d); if (vb - va > .5) { a = va; b = vb; } }
+      else { gap = n.side === 'T' ? e.v.y - n.edge : n.edge - (e.v.y + r.d); dir = n.side === 'T' ? 1 : -1; var ha = Math.max(e.v.x, n.o.x), hb = Math.min(e.v.x + r.w, n.o.x + n.o.w); if (hb - ha > .5) { a = ha; b = hb; } }
+      if (gap < .06 || gap > MAG + 3) return;
+      var pinch = (b - a) / 2 * Math.min(.95, gap / MAG);
+      function P(u, w) { return n.v ? (n.edge + dir * w).toFixed(2) + ' ' + u.toFixed(2) : u.toFixed(2) + ' ' + (n.edge + dir * w).toFixed(2); }
+      d += 'M' + P(a, 0) + 'L' + P(b, 0) + 'C' + P(b - pinch * .9, gap * .35) + ',' + P(b - pinch * .9, gap * .65) + ',' + P(b, gap) + 'L' + P(a, gap) + 'C' + P(a + pinch * .9, gap * .65) + ',' + P(a + pinch * .9, gap * .35) + ',' + P(a, 0) + 'Z';
+    });
+    if (d) liqG.innerHTML = '<path class="bm-liq" d="' + d + '"/>';
+  }
+  function liquidOn(r, s) { if (!s.attached) { liq = null; liqG.innerHTML = ''; return; } liq = { r: r, nbs: neigh(r, s) }; drawLiquid(); }
+  function liquidOff() { liq = null; liqG.innerHTML = ''; }
+  function refreshWalls() {                                                  // where two rooms share a wall, one thick wall instead of two thin lines
+    var h = '', skip = 0, n = rooms.length, i, j;
+    if (drag) { var de = els[drag.id], dr = get(drag.id); if (de && dr && (Math.abs(de.v.x - dr.x) > .05 || Math.abs(de.v.y - dr.y) > .05)) skip = drag.id; }
+    for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
+      var a = rooms[i], b = rooms[j]; if (a.id === skip || b.id === skip) continue;
+      var oy = Math.min(a.y + a.d, b.y + b.d) - Math.max(a.y, b.y), ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), y0 = Math.max(a.y, b.y), x0 = Math.max(a.x, b.x);
+      if (oy > .01) [a.x + a.w, b.x + b.w].forEach(function (x, k) { var other = k ? a.x : b.x; if (Math.abs(x - other) < .01) h += '<rect class="bm-wall" x="' + (x - TH / 2) + '" y="' + y0 + '" width="' + TH + '" height="' + oy + '"/>'; });
+      if (ox > .01) [a.y + a.d, b.y + b.d].forEach(function (y, k) { var other = k ? a.y : b.y; if (Math.abs(y - other) < .01) h += '<rect class="bm-wall" x="' + x0 + '" y="' + (y - TH / 2) + '" width="' + ox + '" height="' + TH + '"/>'; });
+    }
+    wallsG.innerHTML = h;
+  }
+  function fuse(r) {                                                         // at the moment of joining, the bridge swells and settles into the wall
+    if (RM || !G) return;
+    neigh(r, r).forEach(function (n) {
+      var el = document.createElementNS(NS, 'rect'); el.setAttribute('class', 'bm-fuse'); liqG.appendChild(el);
+      var o = { t: TH * 3 };
+      function set() { if (n.v) { el.setAttribute('x', n.edge - o.t / 2); el.setAttribute('y', n.a); el.setAttribute('width', o.t); el.setAttribute('height', n.b - n.a); } else { el.setAttribute('x', n.a); el.setAttribute('y', n.edge - o.t / 2); el.setAttribute('width', n.b - n.a); el.setAttribute('height', o.t); } el.setAttribute('rx', Math.min(o.t / 2, .6)); }
+      set(); G.to(o, { t: TH, duration: .7, ease: 'elastic.out(1,.45)', onUpdate: set, onComplete: function () { if (el.parentNode) el.parentNode.removeChild(el); } });
+    });
+  }
   function showMag(r, s) {
     magG.innerHTML = '';
     if (!s.attached) return;
@@ -185,10 +232,12 @@
         var x = els[q.id]; if (!x) return;
         var dx = q.x - x.v.x, dy = q.y - x.v.y; x.vx = x.vx || 0; x.vy = x.vy || 0;
         if (Math.abs(dx) < .02 && Math.abs(dy) < .02 && Math.abs(x.vx) < .02 && Math.abs(x.vy) < .02) { if (dx || dy || x.vx || x.vy) { x.v.x = q.x; x.v.y = q.y; x.vx = x.vy = 0; paint(q, { x: q.x, y: q.y, w: q.w, d: q.d }); } return; }
-        x.vx = (x.vx + dx * .16) * .6; x.vy = (x.vy + dy * .16) * .6;           // pulled toward the target, with some give, like a magnet
+        var ka = liq ? .075 : .16, kd = liq ? .72 : .6;                         // slower while the bridge stretches, so you can see it
+        x.vx = (x.vx + dx * ka) * kd; x.vy = (x.vy + dy * ka) * kd;           // pulled toward the target, with some give, like a magnet
         x.v.x += x.vx; x.v.y += x.vy; busy = true; paint(q, { x: x.v.x, y: x.v.y, w: q.w, d: q.d });
       });
-      if (busy) requestAnimationFrame(step); else gliding = false;
+      if (liq) drawLiquid();
+      if (busy) requestAnimationFrame(step); else { gliding = false; if (liq && !drag) liquidOff(); refreshWalls(); }
     })();
   }
   function seamsOf(r) {                                                      // the edges this room now shares with its neighbours
@@ -205,11 +254,7 @@
     var e = els[r.id], sm = seamsOf(r); if (!e || !sm.length || RM || !G) return;
     G.killTweensOf(e); e.s = 1.035;
     G.to(e, { s: 1, duration: .5, ease: 'elastic.out(1.1,.45)', onUpdate: function () { paint(r, { x: e.v.x, y: e.v.y, w: r.w, d: r.d }); }, onComplete: function () { paint(r, { x: r.x, y: r.y, w: r.w, d: r.d }); } });
-    sm.forEach(function (s) {
-      var l = document.createElementNS(NS, 'line'); l.setAttribute('class', 'bm-seam');
-      l.setAttribute('x1', s[0]); l.setAttribute('y1', s[1]); l.setAttribute('x2', s[2]); l.setAttribute('y2', s[3]); seams.appendChild(l);
-      G.fromTo(l, { opacity: 1, strokeWidth: 7 }, { opacity: 0, strokeWidth: 2, duration: .6, ease: 'power2.out', onComplete: function () { if (l.parentNode) l.parentNode.removeChild(l); } });
-    });
+    fuse(r);
   }
 
   /* ---------- 3D view: the same rooms, raised into a cut-away model you can turn ---------- */
@@ -632,7 +677,7 @@
     var nd = ops.filter(function (q) { return q.k === 'door'; }).length, nw = ops.length - nd;
     tot.textContent = rooms.length ? rooms.length + (rooms.length > 1 ? ' rooms' : ' room') + ' · ' + area.toLocaleString() + ' sq ft' + (nd ? ' · ' + nd + (nd > 1 ? ' doors' : ' door') : '') + (nw ? ' · ' + nw + (nw > 1 ? ' windows' : ' window') : '') + (stairs.length ? ' · ' + stairs.length + (stairs.length > 1 ? ' staircases' : ' staircase') : '') : 'No rooms yet';
     var any = allFloors().some(function (f) { return f.rooms.length; });
-    empty.hidden = rooms.length > 0 || V.on; btnView.disabled = !any; if (!any && V.on) set3(false); sched3(); markEdited(); renderFloors(); root.dispatchEvent(new CustomEvent('bmchange')); btnClr.disabled = !rooms.length; btnReq.disabled = !rooms.length;
+    empty.hidden = rooms.length > 0 || V.on; btnView.disabled = !any; if (!any && V.on) set3(false); sched3(); markEdited(); renderFloors(); refreshWalls(); root.dispatchEvent(new CustomEvent('bmchange')); btnClr.disabled = !rooms.length; btnReq.disabled = !rooms.length;
   }
   function select(id) {
     sel = id; if (selOp) { selOp = null; Object.keys(opEls).forEach(function (k) { opEls[k].g.classList.remove('sel'); }); }
@@ -664,7 +709,7 @@
     if (!spot) { msg('No space left on the canvas. Remove or shrink a room first.'); return null; }
     var r = { id: nextId++, k: k, n: uniqueName(t), c: t.c, x: spot.x, y: spot.y, w: t.w, d: t.d };
     rooms.push(r); mk(r);
-    if (from && !nofly && G && !RM) { els[r.id].v.x = from.x; els[r.id].v.y = from.y; glide(r); } else paint(r);
+    if (from && !nofly && G && !RM) { els[r.id].v.x = from.x; els[r.id].v.y = from.y; liq = { r: r, nbs: neigh(r, r) }; glide(r); } else paint(r);
     select(r.id); totals();
     if (G && !RM) { G.from(els[r.id].g, { opacity: 0, duration: .3, ease: 'power2.out' }); setTimeout(function () { stick(r); }, from && !nofly ? 320 : 120); }
     return r;
@@ -742,10 +787,16 @@
     if (opDrag) { moveOp(e); return; }
     if (!drag) return;
     var r = get(drag.id); if (!r) return;
-    var p = pt(e), s = magnet({ x: p.x - drag.ox, y: p.y - drag.oy, w: r.w, d: r.d }, r.id);
-    if (Math.abs(s.x - r.x) > 0 || Math.abs(s.y - r.y) > 0) drag.moved = true;
-    showMag(r, s);
-    var had = drag.touch; r.x = s.x; r.y = s.y; glide(r);
+    var p = pt(e), raw = { x: p.x - drag.ox, y: p.y - drag.oy }, s = magnet({ x: raw.x, y: raw.y, w: r.w, d: r.d }, r.id), tx = s.x, ty = s.y;
+    drag.target = s.attached ? s : null;
+    if (s.attached) {                                                          // the pull grows as the room gets closer, and only the last foot snaps flush
+      var dd = Math.hypot(raw.x - s.x, raw.y - s.y);
+      if (dd > 1) { var f = Math.min(.7, (1 - dd / MAG) * .8 + .1); tx = Math.round((raw.x + (s.x - raw.x) * f) * 2) / 2; ty = Math.round((raw.y + (s.y - raw.y) * f) * 2) / 2; }
+    }
+    tx = Math.max(0, Math.min(CW - r.w, tx)); ty = Math.max(0, Math.min(CH - r.d, ty));
+    if (Math.abs(tx - r.x) > 0 || Math.abs(ty - r.y) > 0) drag.moved = true;
+    liquidOn(r, s);
+    var had = drag.touch; r.x = tx; r.y = ty; glide(r);
     var now = free(r, r.id) && contact(r, r.id) > 0; if (now && !had) stick(r); drag.touch = now;
     els[r.id].g.classList.toggle('bad', !free(r, r.id));
   });
@@ -754,13 +805,16 @@
     if (opDrag) { if (opDrag.moved) markEdited(); opDrag = null; return; }
     if (!drag) return;
     magG.innerHTML = '';
+    var tg = drag.target, r0 = get(drag.id);
+    if (tg && r0 && (r0.x !== tg.x || r0.y !== tg.y) && free({ x: tg.x, y: tg.y, w: r0.w, d: r0.d }, r0.id)) { r0.x = tg.x; r0.y = tg.y; liq = { r: r0, nbs: neigh(r0, r0) }; glide(r0); setTimeout(function () { stick(r0); }, 250); }   // let go close enough and it is drawn in, then fuses
+    else liquidOff();
     if (drag.moved) { markEdited(); root.dispatchEvent(new CustomEvent('bmchange')); }
     var r = get(drag.id);
     if (r) {
       els[r.id].g.classList.remove('bad'); els[r.id].g.classList.remove('lift');
       if (!free(r, r.id)) { r.x = drag.sx; r.y = drag.sy; glide(r); msg('Rooms cannot overlap. Drag it next to the other room instead.'); }
     }
-    drag = null;
+    drag = null; refreshWalls();
   }
   stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
   stage.addEventListener('keydown', function (e) {                           // keyboard: arrows move the focused room, Delete removes it
@@ -791,7 +845,7 @@
     if (e.key === 'ArrowLeft') dx = -step; else if (e.key === 'ArrowRight') dx = step; else if (e.key === 'ArrowUp') dy = -step; else if (e.key === 'ArrowDown') dy = step; else return;
     e.preventDefault(); select(id);
     var c = { x: Math.max(0, Math.min(CW - r.w, r.x + dx)), y: Math.max(0, Math.min(CH - r.d, r.y + dy)), w: r.w, d: r.d };
-    if (free(c, r.id)) { r.x = c.x; r.y = c.y; paint(r); } else msg('Rooms cannot overlap.');
+    if (free(c, r.id)) { r.x = c.x; r.y = c.y; paint(r); refreshWalls(); } else msg('Rooms cannot overlap.');
     var ng = els[id] && els[id].h; if (ng) ng.focus();
   });
 

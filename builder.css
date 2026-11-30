@@ -262,3 +262,6 @@ html .hero p.pj-limit{max-width:none!important;margin:0!important;text-align:lef
 #roomBuilder[data-step="site"] .pj-tour,#roomBuilder[data-step="plan"] .pj-tour,#roomBuilder[data-step="roof"] .pj-tour,#roomBuilder[data-step="submit"] .pj-tour{display:none}
 #roomBuilder[data-step="tour"] .pj-det.pj-check-box,#roomBuilder[data-step="tour"] #pjSettings{display:none}
 .pj-tour .pj-act{justify-content:space-between}
+
+/* liquid bridge between two walls, the fuse, and the shared wall */
+.bm-liq,.bm-fuse,.bm-wall{fill:#0B0C0E;stroke:none}
