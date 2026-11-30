@@ -502,11 +502,12 @@
       var x0 = 1e9, x1 = -1e9; rs.forEach(function (r) { x0 = Math.min(x0, r.b[0]); x1 = Math.max(x1, r.b[2]); });
       fx = fy = (x1 - x0) / 40; assumed = true;
     }
+    if (window.UBCProject.useShowroom) window.UBCProject.useShowroom();       // a drawing can be any size, so it opens in the Showroom
     var res = window.UBCProject.importPx({ name: fig.name || '', origin: fig === STD ? 'plan' : 'upload', rooms: rs, dets: dets.map(function (d) { return { cls: d.cls, conf: d.conf, box: d.b }; }), fx: fx, fy: fy });
     if (res.error) { note.textContent = res.error; return; }
     window.UBCProject.goPlan();
     window.UBCProject.flash = (assumed ? 'We could not find the scale, so we assumed the building is about 40 ft wide. Set the real room sizes in the builder. ' : '') + (res.skipped ? res.skipped + ' small or overlapping space' + (res.skipped > 1 ? 's were' : ' was') + ' left out. ' : '') + 'L-shaped rooms are simplified to rectangles.';
-    location.hash = '#top';
+    location.hash = '#showroom';
     setTimeout(function () { var m = document.getElementById('bmMsg'); if (m) m.textContent = window.UBCProject.flash; }, 400);
   }
   toB.addEventListener('click', toBuilder);

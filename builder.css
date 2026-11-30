@@ -249,3 +249,11 @@ html .hero.intro .bm{animation:introFree 0s 14s forwards}
 .pj-list{margin:0;padding:0 0 0 18px;display:grid;gap:5px;font-size:.84rem;line-height:1.4;color:var(--ink,#0B2233)}.pj-list.e{color:#B3152B}
 .pj-banner{position:absolute;left:12px;top:12px;z-index:6;padding:8px 12px;border:1px solid #0B0C0E;border-radius:0;background:#fff;color:#0B0C0E;font:600 .78rem/1.2 var(--font-text,Inter,sans-serif);cursor:pointer}.pj-banner.bad{background:#B3152B;border-color:#B3152B;color:#fff}.pj-banner[hidden]{display:none}
 @media(max-width:1000px){.pj-sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* the line that says what this builder is for */
+.pj-limit{margin:0;padding:10px 14px;border:1px solid var(--rule-strong,rgba(30,34,40,.28));background:#fff;font:500 .84rem/1.45 var(--font-text,Inter,sans-serif);color:var(--ink,#0B2233)}
+.pj-limit a{color:inherit;font-weight:600}
+html .hero p.pj-limit{max-width:none!important;margin:0!important;text-align:left!important;font-size:.84rem!important;line-height:1.45!important;color:var(--ink,#0B2233)!important;text-shadow:none!important}
+#showroomPage .bm{width:100%;max-width:1240px;margin:0 auto}
+#showroomPage .sheet{padding-bottom:48px}
+#showroomHost{margin-top:18px}

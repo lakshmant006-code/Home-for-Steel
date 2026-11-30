@@ -24,6 +24,7 @@
   P.cfg0 = { wall: 9, slab: .6, thick: .5, pitch: 6, overhang: 1.5, sill: 3, winH: 4, doorH: 6.8 };   // assumed until you change them
   P.cfg = {}; P.cfgSpec = {}; for (var ck in P.cfg0) P.cfg[ck] = P.cfg0[ck];
   P.origin = 'scratch'; P.originName = ''; P.edited = false; P.floors = [{ rooms: [], ops: [], stairs: [] }]; P.cur = 0;
+  P.limit = 0; P.maxFloors = 4; P.limitLabel = '';                         // the home page limits a project to tiny homes and ADUs; the Showroom has no limit
   var loading = false;
   function markEdited() { if (!loading) P.edited = true; }
   var ops = [], opEls = {}, selOp = null, nextOp = 1, opDrag = null;
@@ -42,6 +43,11 @@
   };
   var STAIR = { k: 'stairs', n: 'Stairs', w: 3.5, d: 12, c: '#ffffff', stair: 1 };   // 15 risers at 10 in treads need about 11.7 ft of run
   ICON.stairs = '<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M4 26H12V20H20V14H28V8H36V4" fill="none" stroke="#000" stroke-width="2"/><path d="M36 4V26H4" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="2 2"/></svg>';
+  function areaAll() { var a = 0; allFloors().forEach(function (f) { f.rooms.forEach(function (r) { a += r.w * r.d; }); }); return a; }
+  function limitHit(extra) {
+    if (!P.limit || areaAll() + extra <= P.limit + 1e-6) return false;
+    msg((P.limitLabel || 'This project') + ' are limited to ' + P.limit.toLocaleString() + ' sq ft. For bigger homes, shop ready plans or use the Showroom.'); return true;
+  }
   function typeOf(k) { return TYPES.concat(COMP, [STAIR]).filter(function (t) { return t.k === k; })[0]; }
   function compOf(k) { return COMP.filter(function (t) { return t.k === k; })[0]; }
 
@@ -649,6 +655,7 @@
     if (compOf(k)) return addComp(k, at);
     if (k === 'stairs') return addStairs(at);
     var t = typeOf(k); if (!t) return null;
+    if (limitHit(t.w * t.d)) return null;
     if (V.on) set3(false);
     var spot;
     var from = null;
@@ -672,6 +679,7 @@
     select(rooms.length ? rooms[rooms.length - 1].id : null); totals();
   }
   function resizeTo(r, w, d, center) {
+    if (w * d > r.w * r.d + 1e-6 && limitHit(w * d - r.w * r.d)) { inW.value = fmt(r.w); inD.value = fmt(r.d); return false; }
     var x = center ? r.x + (r.w - w) / 2 : r.x, y = center ? r.y + (r.d - d) / 2 : r.y;
     x = Math.max(0, Math.min(CW - w, Math.round(x * 2) / 2)); y = Math.max(0, Math.min(CH - d, Math.round(y * 2) / 2));
     var c = { x: x, y: y, w: w, d: d };
@@ -860,7 +868,8 @@
     if (G && !RM) G.from(stage, { opacity: .55, duration: .35, ease: 'power2.out' });
   }
   function addFloor(copy) {
-    if (P.floors.length >= 4) { msg('Up to 4 floors.'); return; }
+    if (P.floors.length >= P.maxFloors) { msg('Up to ' + P.maxFloors + (P.maxFloors === 1 ? ' floor' : ' floors') + (P.limit ? ' here. The Showroom allows more.' : '.')); return; }
+    if (copy) { var ca = 0; rooms.forEach(function (r) { ca += r.w * r.d; }); if (limitHit(ca)) return; }
     P.floors[P.cur].rooms = rooms; P.floors[P.cur].ops = ops; P.floors[P.cur].stairs = stairs;
     var nf = { rooms: [], ops: [], stairs: [] };
     if (copy) {
@@ -880,7 +889,7 @@
       h += '<button type="button" role="tab" class="bm-f' + (i === P.cur ? ' on' : '') + '" data-f="' + i + '" aria-selected="' + (i === P.cur) + '"><b>Floor ' + (i + 1) + '</b><small>' + (f.rooms.length ? f.rooms.length + (f.rooms.length > 1 ? ' rooms · ' : ' room · ') + Math.round(a) + ' sq ft' : 'Empty') + '</small></button>';
     }
     floorsEl.innerHTML = h;
-    btnFAdd.disabled = P.floors.length >= 4; btnFCopy.disabled = P.floors.length >= 4 || !rooms.length; btnFDel.disabled = P.floors.length < 2;
+    btnFAdd.disabled = P.floors.length >= P.maxFloors; btnFCopy.disabled = P.floors.length >= P.maxFloors || !rooms.length; btnFDel.disabled = P.floors.length < 2;
   }
   floorsEl.addEventListener('click', function (e) { var b = e.target.closest('.bm-f'); if (b) switchFloor(+b.getAttribute('data-f')); });
   btnFAdd.addEventListener('click', function () { addFloor(false); });
@@ -960,6 +969,7 @@
 
   select(null); renderFloors(); totals();
   window.UBCBuilder = {
+    setLimit: function (sqft, floors, label) { P.limit = sqft || 0; P.maxFloors = floors || 4; P.limitLabel = label || ''; renderFloors(); root.dispatchEvent(new CustomEvent('bmchange')); }, area: areaAll,
     cfg: function () { return P.cfg; }, setCfg: setCfg, resetCfg: resetCfg, verify: verifyModel, assumptions: assumptions,
     serialize: serialize, restore: restore,                                                      // read-only view, used for testing, plus the hooks the project steps use
     load: loadPlan, summary: summary, setExt: setExt, view: view, redraw: function () { if (V.on) { build3(); render3(); } }, envelope: envelope, canvas: { w: CW, d: CH },

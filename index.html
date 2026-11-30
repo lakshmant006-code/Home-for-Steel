@@ -947,10 +947,10 @@ img,svg,canvas,video{-webkit-user-drag:none;user-drag:none}
 <body>
 <nav id="siteNav">
   <a class="nlogo" href="#top" aria-label="Home Plans for Steel, home"><img src="assets/brand/ubc-mark.webp" alt="UBC"></a>
-  <div class="nl" id="nl" role="navigation" aria-label="Main"><span class="nind" aria-hidden="true"></span><a href="#top" data-k="home">Home</a><a href="#shop" data-k="shop">Shop BIM Models</a><a href="#bring" data-k="bring">Upload yours</a><a href="#modify" data-k="modify">Modify a plan</a><a href="#about" data-k="about">About Us</a><a href="#contact" data-k="contact">Contact Us</a><button type="button" class="nacct" id="acctBtn" data-k="acct" aria-haspopup="dialog">My account</button></div>
+  <div class="nl" id="nl" role="navigation" aria-label="Main"><span class="nind" aria-hidden="true"></span><a href="#top" data-k="home">Home</a><a href="#shop" data-k="shop">Shop BIM Models</a><a href="#showroom" data-k="showroom">Showroom</a><a href="#bring" data-k="bring">Upload yours</a><a href="#modify" data-k="modify">Modify a plan</a><a href="#about" data-k="about">About Us</a><a href="#contact" data-k="contact">Contact Us</a><button type="button" class="nacct" id="acctBtn" data-k="acct" aria-haspopup="dialog">My account</button></div>
   <div class="nr"><a class="npill" href="mailto:marketing@homeplansforsteel.com?subject=Custom%20plan%20request">Request a custom plan</a></div>
   <button class="nmenu" id="nmenu" type="button" aria-label="Menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg></button>
-  <div class="npanel" id="npanel"><a href="#top">Home</a><a href="#shop">Shop BIM Models</a><a href="#bring">Upload yours</a><a href="#modify">Modify a plan</a><a href="#about">About Us</a><a href="#contact">Contact Us</a><button type="button" class="nacct" data-open-account>My account</button><a class="npanel-cta" href="mailto:marketing@homeplansforsteel.com?subject=Custom%20plan%20request">Request a custom plan</a></div>
+  <div class="npanel" id="npanel"><a href="#top">Home</a><a href="#shop">Shop BIM Models</a><a href="#showroom">Showroom</a><a href="#bring">Upload yours</a><a href="#modify">Modify a plan</a><a href="#about">About Us</a><a href="#contact">Contact Us</a><button type="button" class="nacct" data-open-account>My account</button><a class="npanel-cta" href="mailto:marketing@homeplansforsteel.com?subject=Custom%20plan%20request">Request a custom plan</a></div>
 </nav>
 <div class="acct" id="acct" role="dialog" aria-modal="true" aria-labelledby="acctT" hidden>
   <div class="acct-card"><button type="button" class="acct-x" id="acctX" aria-label="Close">&times;</button>
@@ -1033,6 +1033,11 @@ img,svg,canvas,video{-webkit-user-drag:none;user-drag:none}
   <p class="sub">Drag over the part you want different and watch it redraw.</p>
   <div class="mod2" id="mod2"></div>
 </section></div>
+<div id="showroomPage" class="vpage" hidden><section class="wrap sheet" id="showroom">
+  <h2 class="lead">Build your home, any size.</h2>
+  <p class="sub">Design a single-family home or larger, then send it for engineering. Tiny homes and ADUs can also be designed on the home page.</p>
+  <div id="showroomHost"></div>
+</section></div>
 <div id="bringPage" class="vpage" hidden><section class="bring wrap sheet" id="bring">
   <div class="sh-bar"><span>03 ◇ BRING YOUR OWN PLAN</span><span>SHEET A-04</span></div>
   <h2 class="lead reveal">Already have a plan? We engineer it.</h2>
@@ -1079,7 +1084,7 @@ img,svg,canvas,video{-webkit-user-drag:none;user-drag:none}
     <div class="hf-grid">
       <p><b class="hf-h">Visit</b>UBC Technology Services Inc<br>885 Gold Hill Rd #3083<br>Fort Mill, SC 29708</p>
       <p><b class="hf-h">Talk to us</b><a href="tel:+12144446150">+1 (214) 444-6150</a><br><a href="mailto:marketing@homeplansforsteel.com">marketing@homeplansforsteel.com</a></p>
-      <p class="hf-l"><b class="hf-h">Explore</b><a href="#top">Home</a> · <a href="#shop">Shop plans</a> · <a href="#modify">Modify a plan</a><br><a href="#bring">Upload yours</a> · <a href="#clear">Pricing</a> · <a href="#story">How it works</a></p>
+      <p class="hf-l"><b class="hf-h">Explore</b><a href="#top">Home</a> · <a href="#shop">Shop plans</a> · <a href="#showroom">Showroom</a> · <a href="#modify">Modify a plan</a><br><a href="#bring">Upload yours</a> · <a href="#clear">Pricing</a> · <a href="#story">How it works</a></p>
     </div>
     <div class="hf-copy">© UBC. All rights reserved. Design preview: the form does not send anything.</div>
   </div>
@@ -1214,7 +1219,7 @@ document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
 
 
 /* ---------- separate views in one page: home, shop plans, modify a plan, upload your plan ---------- */
-(function(){var home=document.getElementById('home'),V={'#shop':document.getElementById('shopPage'),'#modify':document.getElementById('modifyPage'),'#bring':document.getElementById('bringPage'),'#contact':document.getElementById('contactPage')},T={'#shop':'Shop plans','#modify':'Modify a plan','#bring':'Upload your plan','#contact':'Contact us'};if(!home)return;
+(function(){var home=document.getElementById('home'),V={'#shop':document.getElementById('shopPage'),'#modify':document.getElementById('modifyPage'),'#bring':document.getElementById('bringPage'),'#showroom':document.getElementById('showroomPage'),'#contact':document.getElementById('contactPage')},T={'#shop':'Shop plans','#modify':'Modify a plan','#bring':'Upload your plan','#showroom':'Showroom','#contact':'Contact us'};if(!home)return;
   function route(){var hs=location.hash,pg=V[hs];home.hidden=!!pg;Object.keys(V).forEach(function(k){V[k].hidden=(V[k]!==pg)});document.title=pg?T[hs]:'Home Plans for Steel';
     var top0=function(){scrollTo({top:0,left:0,behavior:'instant'})}; /* instant, never smooth: the page height changes while pages swap and a smooth scroll gets thrown off (it used to end up halfway down or in the footer) */
     if(pg){top0();return}
