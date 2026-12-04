@@ -111,6 +111,7 @@ label.t{display:flex;gap:8px;align-items:center;margin:6px 0;cursor:pointer}
     <i id="none" hidden style="display:none!important"></i>
     <h2>View</h2>
     <label class="t"><input type="checkbox" id="cut"> Cut-away walls (low walls, see inside)</label>
+    <label class="t"><input type="checkbox" id="winMode"> Add windows: click an outside wall (click a window to remove it)</label>
     <label class="t"><input type="checkbox" id="studs" checked> Show baseplate studs</label>
     <div class="row" style="margin-top:10px"><button id="undo" disabled>Undo</button><button id="reset">Start over</button><button id="pack" class="primary">Fit all rooms</button></div>
     <p class="legend" id="total"></p>
@@ -131,7 +132,7 @@ Object.entries(EXTRA).forEach(([k, l]) => DATA.items[k] || (DATA.items[k] = type
 
 /* ---------- block definitions: the three rooms from Blender, plus a living room built from the showcase furniture ---------- */
 const BLOCKS = {};
-const COLOURS = {bedroom:'#3b73b9', kitchen:'#c9473d', bathroom:'#2aa3a0', living:'#e3b023'};
+const COLOURS = {bedroom:'#3b73b9', kitchen:'#c9473d', bathroom:'#2aa3a0', living:'#e3b023', open:'#8f7bd6'};
 ROOMS.rooms.forEach(r => BLOCKS[r.id] = {...r, colour: COLOURS[r.id], glb:null, items:Object.entries(DATA.items).filter(([k, v]) => v.room === r.id).map(([k, v]) => [k, v.x, v.y, v.turn, false, 0])});
 BLOCKS.bathroom.d = 4;                                              // a little smaller than the Blender room: its furniture still fits
 BLOCKS.living = {id:'living', label:'Living room', w:5, d:4, colour:COLOURS.living,
@@ -139,11 +140,12 @@ BLOCKS.living = {id:'living', label:'Living room', w:5, d:4, colour:COLOURS.livi
     // [file, x, y (metres from the room centre, y up the plan), turn in degrees, back-anchored?, max width]
     ['teddy_sofa_a', 0, -1.78, 180, true], ['peru_armchair', -1.55, 0.3, 70], ['vintage_wood_coffee_table', 0, 0.35, 0, false, 1.2],
     ['floor_lamp_2', 2.1, -1.55, 0], ['tall_plant_palm', -2.1, 1.6, 0], ['monstera_plant', 2.05, 1.5, 0]]};
+BLOCKS.open = {id:'open', label:'Open room', w:3, d:3, colour:COLOURS.open, doors:{n:[[0.4,2.6]], s:[[0.4,2.6]], e:[[0.4,2.6]], w:[[0.4,2.6]]}, items:[]};   // an empty 3 x 3 m block: a dining room, a hall, a link between two rooms
 const PALETTE = [['Red', '#C91A09'], ['Orange', '#FE8A18'], ['Yellow', '#F2CD37'], ['Green', '#237841'], ['Blue', '#0055BF'], ['Pink', '#E4ADC8'], ['Lavender', '#B4A6DC'], ['Sky blue', '#9BC4E2']];   // the basic bright colours, as before
 const NAME_OF = Object.fromEntries([...PALETTE.map(([n, c]) => [c.toLowerCase(), n]), ['#f6f4ef', 'White'], ['#05131d', 'Black']]);
 const FLOORS = [['Sand tile', null, '#e8d6a0'], ['Light oak', 'in_oak_floor_color.jpg'], ['Slate tile', null, '#3b4654'], ['Grey tile', null, '#c7cbce'], ['White tile', null, '#f3f1ec'], ...PALETTE.filter(p => ['Red', 'Yellow', 'Green', 'Blue'].includes(p[0])).map(([n, c]) => ['Lego ' + n.toLowerCase(), null, c])];
 const fl = c => FLOORS.findIndex(f => f[2] === c);
-const LOOK = {living:{wall:'#F2CD37', floor:0}, kitchen:{wall:'#0055BF', floor:0}, bedroom:{wall:'#C91A09', floor:fl('#F2CD37')}, bathroom:{wall:'#9BC4E2', floor:4}};   // the colour schemes of the reference renders
+const LOOK = {living:{wall:'#F2CD37', floor:0}, kitchen:{wall:'#0055BF', floor:0}, bedroom:{wall:'#C91A09', floor:fl('#F2CD37')}, bathroom:{wall:'#9BC4E2', floor:4}, open:{wall:'#f6f4ef', floor:1}};   // the colour schemes of the reference renders
 const WALLS = ['#f6f4ef', ...PALETTE.map(p => p[1])];   // white, then the palette
 
 /* ---------- scene ---------- */
@@ -253,7 +255,7 @@ function connections() {                        // every place two rooms touch w
 }
 
 const openings = {}, markers = []; let lastDoors = [], hoverMk = null, selDoor = null;
-const SILL = .9, WIN_TOP = 2.0, glassMat = new THREE.MeshStandardMaterial({color:'#a9d3e6', transparent:true, opacity:.35, roughness:.1});
+const SILL = .9, WIN_TOP = 2.0, glassMat = new THREE.MeshStandardMaterial({color:'#8fd0f5', transparent:true, opacity:.4, roughness:.1});
 const brickTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 192; const x = c.getContext('2d');   // 0.4 m wide, 0.24 m tall: two courses of 4-stud bricks, offset by half
   x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 192); x.strokeStyle = 'rgba(0,0,0,.22)'; x.lineWidth = 4;
   for (const [y, off] of [[0, 0], [96, 128]]) { x.strokeRect(-2, y, 260, 96); x.beginPath(); x.moveTo(off + 1, y); x.lineTo(off + 1, y + 96); if (off) { x.moveTo(1, y); x.lineTo(1, y + 96); } x.stroke(); }
@@ -269,6 +271,26 @@ function glow(mk) {
   mk.userData.disc.material.emissiveIntensity = on ? 1.6 : 0; mk.userData.halo.material.opacity = on ? .45 : 0; mk.scale.setScalar(on ? 1.35 : 1); touch();
 }
 function pickMarker() { const hs = ray.intersectObjects(markers.flatMap(m => [m.userData.halo, m.userData.disc]), false); return hs.length ? hs[0].object.parent : null; }
+function sharedSpans(r, ax, at, inward) {                           // stretches of this wall that another room stands against
+  const out = [], R = rect(r);
+  for (const o of placed) if (o !== r) { const B = rect(o);
+    if (ax === 'y') { if (Math.abs((inward === 1 ? B.y1 : B.y0) - at) < .02) { const lo = Math.max(B.x0, R.x0), hi = Math.min(B.x1, R.x1); if (hi > lo) out.push([lo, hi]); } }
+    else if (Math.abs((inward === 1 ? B.x1 : B.x0) - at) < .02) { const lo = Math.max(B.y0, R.y0), hi = Math.min(B.y1, R.y1); if (hi > lo) out.push([lo, hi]); } }
+  return out;
+}
+const localSideOf = (r, wn) => Object.keys(NORM).find(s => { const n = rotN(NORM[s], r.rot); return n[0] === wn[0] && n[1] === wn[1]; });
+function windowSpans(r, ax, at, lo, hi, inward, doorSpans) {        // the room's own windows on one world wall, as [from, to, {kind:'window'}], only where the wall is outside and clear
+  const wn = ax === 'y' ? (inward === 1 ? [0, -1] : [0, 1]) : (inward === 1 ? [-1, 0] : [1, 0]), side = localSideOf(r, wn), axi = ax === 'y' ? 0 : 1, sh = sharedSpans(r, ax, at, inward), out = [];
+  for (const wi of (r.wins || [])) {
+    if (wi.s !== side) continue;
+    const pa = rotN(localPt(r.def, side, wi.t), r.rot), c = (axi ? r.y : r.x) + pa[axi], s0 = Math.max(lo + .15, c - wi.w / 2), s1 = Math.min(hi - .15, c + wi.w / 2);
+    if (s1 - s0 < .4) continue;
+    if (sh.some(([a, b]) => s0 < b && s1 > a) || doorSpans.some(([a, b]) => s0 < b && s1 > a)) continue;
+    out.push([s0, s1, {kind:'window', win:wi}]);
+  }
+  out.sort((p, q) => p[0] - q[0]);
+  return out.filter((p, i) => !i || p[0] >= out[i - 1][1] - .001);
+}
 function makeWalls(r, doors) {
   if (r.walls) { r.group.remove(r.walls); r.walls.traverse(o => o.geometry && o.geometry.dispose()); }
   const g = new THREE.Group(), h = $('#cut').checked ? 1.15 : 2.7, [w, d] = dims(r), mat = null;
@@ -286,6 +308,8 @@ function makeWalls(r, doors) {
   const R = rect(r);
   for (const [ax, at, lo, hi, inward] of [['y', R.y0, R.x0, R.x1, 1], ['y', R.y1, R.x0, R.x1, -1], ['x', R.x0, R.y0, R.y1, 1], ['x', R.x1, R.y0, R.y1, -1]]) {
     const ds = mine.filter(k => k.ax === (ax === 'x' ? 'x' : 'y') && Math.abs(k.at - at) < .02).map(k => [k.c - k.w / 2, k.c + k.w / 2, k]).sort((p, q) => p[0] - q[0]);
+    const wsp = windowSpans(r, ax, at, lo, hi, inward, ds.map(p => [p[0], p[1]]));
+    if (wsp.length) { ds.push(...wsp); ds.sort((p, q) => p[0] - q[0]); }
     let cur = lo;
     for (const [s0, s1, k] of ds) {
       seg(ax, at, cur, s0, 0, h, inward);
@@ -293,7 +317,7 @@ function makeWalls(r, doors) {
       if (isWin) {                                                // a window: wall below the sill, glass between, a flat or arched head above
         const ys = WIN_TOP - w / 2, arched = k.kind === 'archwin' && ys > SILL + .1 && h >= ys + .62 * w - .01;
         seg(ax, at, s0, s1, 0, Math.min(SILL, h), inward);
-        const gm = new THREE.MeshStandardMaterial({color:'#a9d3e6', transparent:true, opacity:.35, roughness:.1, side:THREE.DoubleSide}), gp = [ax === 'x' ? at + inward * THICK / 2 - r.x : c - r.x, 0, ax === 'x' ? -(c - r.y) : -(at + inward * THICK / 2 - r.y)];
+        const gm = new THREE.MeshStandardMaterial({color:'#8fd0f5', transparent:true, opacity:.4, roughness:.1, side:THREE.DoubleSide}), gp = [ax === 'x' ? at + inward * THICK / 2 - r.x : c - r.x, 0, ax === 'x' ? -(c - r.y) : -(at + inward * THICK / 2 - r.y)];
         if (arched) {
           archAt.push([c, ys, w, ax, at, inward]); seg(ax, at, s0, s1, ys + .62 * w, h, inward);
           const sh = new THREE.Shape(); sh.moveTo(-w / 2, SILL); sh.lineTo(w / 2, SILL); sh.lineTo(w / 2, ys); sh.absarc(0, ys, w / 2, 0, Math.PI, false); sh.lineTo(-w / 2, SILL);
@@ -301,7 +325,7 @@ function makeWalls(r, doors) {
         } else {
           if (h > WIN_TOP) seg(ax, at, s0, s1, WIN_TOP, h, inward);
           const top = Math.min(WIN_TOP, h);
-          if (top > SILL) { const gl = new THREE.Mesh(new THREE.BoxGeometry(ax === 'x' ? .02 : w, top - SILL, ax === 'x' ? w : .02), glassMat); gl.position.set(gp[0], (SILL + top) / 2, gp[2]); g.add(gl); }
+          if (top > SILL) { const gl = new THREE.Mesh(new THREE.BoxGeometry(ax === 'x' ? .02 : w, top - SILL, ax === 'x' ? w : .02), glassMat); gl.position.set(gp[0], (SILL + top) / 2, gp[2]); if (k.win) gl.userData.win = {r, win:k.win}; g.add(gl); }
         }
       } else {                                                      // a doorway: straight jambs up to the springline, then the arch part (or a flat head), then bricks to the top
         const ys = DOOR_H - w / 2, top = ys + .62 * w;
@@ -345,8 +369,8 @@ function floorMaterials(r) {
 function paintFloor(r) { r.slab.material = floorMaterials(r); touch(); }
 
 async function addRoom(id, x, y, rot = 0, defaults = true) {
-  const def = {...BLOCKS[id], doors:JSON.parse(JSON.stringify(BLOCKS[id].doors))}, r = {id:++seq, def, min:[id === 'living' ? 3 : BLOCKS[id].w, id === 'living' ? 3 : BLOCKS[id].d], x, y, rot, floor:LOOK[id].floor, wall:LOOK[id].wall};
-  r.pieces = []; r.group = new THREE.Group(); r.group.userData.room = r;
+  const def = {...BLOCKS[id], doors:JSON.parse(JSON.stringify(BLOCKS[id].doors))}, r = {id:++seq, def, min:[id === 'living' || id === 'open' ? 3 : BLOCKS[id].w, id === 'living' || id === 'open' ? 3 : BLOCKS[id].d], x, y, rot, floor:LOOK[id].floor, wall:LOOK[id].wall};
+  r.pieces = []; r.wins = []; r.group = new THREE.Group(); r.group.userData.room = r;
   r.slab = new THREE.Mesh(new THREE.BoxGeometry(def.w, FLOOR_T, def.d), floorMaterials(r)); r.slab.position.y = -FLOOR_T / 2; r.group.add(r.slab);
   r.holder = new THREE.Group(); r.group.add(r.holder);
   placed.push(r); scene.add(r.group); place(r, true); makeRing(r);
@@ -689,13 +713,13 @@ const pickHandle = () => { const hs = ray.intersectObjects(placed.filter(r => r.
 let rdrag = null;
 
 const history = []; let redoing = false;
-const snapshot = () => ({rooms:placed.map(r => ({rid:r.id, id:r.def.id, x:r.x, y:r.y, rot:r.rot, floor:r.floor, wall:r.wall, w:r.def.w, d:r.def.d, pcs:r.pieces.map(q => ({f:q.file, x:q.x, y:q.y, t:q.turn, s:q.scale, c:q.tint}))})), ops:JSON.parse(JSON.stringify(openings))});
+const snapshot = () => ({rooms:placed.map(r => ({rid:r.id, id:r.def.id, x:r.x, y:r.y, rot:r.rot, floor:r.floor, wall:r.wall, w:r.def.w, d:r.def.d, wn:r.wins.map(x => ({...x})), pcs:r.pieces.map(q => ({f:q.file, x:q.x, y:q.y, t:q.turn, s:q.scale, c:q.tint}))})), ops:JSON.parse(JSON.stringify(openings))});
 function remember() { if (redoing) return; history.push(JSON.stringify(snapshot())); if (history.length > 60) history.shift(); $('#undo').disabled = false; }
 async function undo() {
   if (!history.length) return; redoing = true; const snap = JSON.parse(history.pop()); $('#undo').disabled = !history.length;
   placed.splice(0).forEach(r => scene.remove(r.group)); select(null); selectPiece(null);
   const map = {}; Object.keys(openings).forEach(k => delete openings[k]); selDoor = null; $('#doorSel').hidden = true;
-  for (const q of snap.rooms) { const r = await addRoom(q.id, q.x, q.y, q.rot, false); r.floor = q.floor; r.wall = q.wall; if (q.w) setSize(r, q.w, q.d, false); paintFloor(r); map[q.rid] = r.id; for (const p of q.pcs || []) await addPiece(r, p.f, p.x, p.y, p.t, {scale:p.s, tint:p.c}); }
+  for (const q of snap.rooms) { const r = await addRoom(q.id, q.x, q.y, q.rot, false); r.floor = q.floor; r.wall = q.wall; if (q.w) setSize(r, q.w, q.d, false); paintFloor(r); r.wins = (q.wn || []).map(x => ({...x})); map[q.rid] = r.id; for (const p of q.pcs || []) await addPiece(r, p.f, p.x, p.y, p.t, {scale:p.s, tint:p.c}); }
   for (const k of Object.keys(snap.ops)) { const [i, j] = k.split('-'); if (map[i] && map[j]) openings[Math.min(map[i], map[j]) + '-' + Math.max(map[i], map[j])] = snap.ops[k]; }
   redoing = false; refresh();
 }
@@ -738,9 +762,10 @@ const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), plane = new THREE.
 let drag = null, pendingMk = null;
 const setPtr = e => { const b = canvas.getBoundingClientRect(); ptr.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); ray.setFromCamera(ptr, camera); };
 function hit() { const hs = ray.intersectObjects(placed.map(r => r.group), true); for (const h of hs) { let o = h.object; while (o && !o.userData.room) o = o.parent; if (o) return o.userData.room; } return null; }
-let rdown = null;
+let rdown = null, winDown = null;
 canvas.addEventListener('pointerdown', e => {
   if (e.button !== 0) { rdown = [e.clientX, e.clientY]; return; }               // right and middle buttons are the camera's: pan and zoom
+  if ($('#winMode').checked) { winDown = [e.clientX, e.clientY]; return; }       // window mode: the click is handled on release
   setPtr(e); closeRadial();
   const gr = pickHandle();
   if (gr) { const r = gr.parent.parent.userData.room; remember(); rdrag = {r, side:gr.userData.side}; controls.enabled = false; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; return; }
@@ -756,6 +781,25 @@ canvas.addEventListener('pointerdown', e => {
   select(r); controls.enabled = false; canvas.setPointerCapture(e.pointerId);
   const p = new THREE.Vector3(); ray.ray.intersectPlane(plane, p);
   drag = {r, dx:r.x - p.x, dy:r.y + p.z, ox:r.x, oy:r.y, moved:false}; canvas.style.cursor = 'grabbing';
+});
+canvas.addEventListener('pointerup', e => {                          // window mode: a tap on an outside wall adds a window, a tap on a window takes it away
+  if (!winDown || e.button !== 0) return; const moved = Math.hypot(e.clientX - winDown[0], e.clientY - winDown[1]); winDown = null;
+  if (moved > 5 || !$('#winMode').checked) return;
+  setPtr(e);
+  const glass = placed.flatMap(r => r.walls ? r.walls.children.filter(o => o.userData.win) : []), gh = ray.intersectObjects(glass, false);
+  if (gh.length) { const {r, win} = gh[0].object.userData.win; remember(); r.wins.splice(r.wins.indexOf(win), 1); refresh(); return; }
+  const wallHits = ray.intersectObjects(placed.flatMap(r => r.walls ? r.walls.children.filter(o => o.isMesh && !o.userData.win).map(o => (o.userData.owner = r, o)) : []), false);
+  if (!wallHits.length) return;
+  const r = wallHits[0].object.userData.owner, p = wallHits[0].point, px = p.x, py = -p.z, R = rect(r);
+  const cand = [[Math.abs(py - R.y0), 'y', R.y0, R.x0, R.x1, 1, px], [Math.abs(py - R.y1), 'y', R.y1, R.x0, R.x1, -1, px], [Math.abs(px - R.x0), 'x', R.x0, R.y0, R.y1, 1, py], [Math.abs(px - R.x1), 'x', R.x1, R.y0, R.y1, -1, py]].sort((a, b) => a[0] - b[0])[0];
+  const [, ax, at, lo, hi, inward, c] = cand, W = 1.2, s0 = Math.max(lo + .15, c - W / 2), s1 = Math.min(hi - .15, c + W / 2);
+  if (s1 - s0 < .6) { toast('This wall is too short for a window here.'); return; }
+  if (sharedSpans(r, ax, at, inward).some(([a, b]) => s0 < b && s1 > a)) { toast('That part of the wall is shared with another room: windows go on outside walls.'); return; }
+  if (lastDoors.some(k => (k.a === r || k.b === r) && k.ax === ax && Math.abs(k.at - at) < .02 && s0 < k.c + k.w / 2 && s1 > k.c - k.w / 2)) { toast('There is a doorway there.'); return; }
+  const wn = ax === 'y' ? (inward === 1 ? [0, -1] : [0, 1]) : (inward === 1 ? [-1, 0] : [1, 0]), side = localSideOf(r, wn), lp = rotN([px - r.x, py - r.y], (4 - r.rot) % 4), cc = (s0 + s1) / 2;
+  const lc = rotN([ax === 'y' ? cc - r.x : px - r.x, ax === 'y' ? py - r.y : cc - r.y], (4 - r.rot) % 4);
+  const t = side === 's' ? lc[0] + r.def.w / 2 : side === 'n' ? r.def.w / 2 - lc[0] : side === 'w' ? r.def.d / 2 - lc[1] : lc[1] + r.def.d / 2;
+  remember(); r.wins.push({s:side, t, w:s1 - s0}); refresh();
 });
 canvas.addEventListener('pointermove', e => {
   if (rdrag) {
@@ -842,7 +886,7 @@ function select(r) {
   if (!r) { touch(); return; }
   $('#selName').textContent = r.def.label + ' · ' + r.def.w + ' × ' + r.def.d + ' m';
   [['#roomW', r.min[0], r.def.w, '#rwv'], ['#roomD', r.min[1], r.def.d, '#rdv']].forEach(([id, mn, v, lab]) => { const e = $(id); e.min = mn; e.max = Math.max(9, v); e.value = v; $(lab).textContent = v.toFixed(1) + ' m'; });
-  $('#rnote').textContent = r.id && r.def.id !== 'living' ? 'This room can grow from its drawn size; the furniture stays where it was.' : 'Walls and floor follow the sliders; the far walls move.';
+  $('#rnote').textContent = r.id && r.def.id !== 'living' && r.def.id !== 'open' ? 'This room can grow from its drawn size; the furniture stays where it was.' : 'Walls and floor follow the sliders; the far walls move.';
   [...$('#floors').children].forEach((b, i) => b.setAttribute('aria-pressed', i === r.floor));
   [...$('#walls').children].forEach((b, i) => b.setAttribute('aria-pressed', WALLS[i] === r.wall));
   touch();
