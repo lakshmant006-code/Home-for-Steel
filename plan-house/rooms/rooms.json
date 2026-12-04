@@ -1,0 +1,86 @@
+{
+ "cell": 0.5,
+ "wallHeight": 2.7,
+ "rooms": [
+  {
+   "id": "bedroom",
+   "label": "Bedroom + study",
+   "w": 5.0,
+   "d": 3.5,
+   "glb": "rooms/bedroom.glb",
+   "tris": 168404,
+   "kb": 2672,
+   "doors": {
+    "n": [],
+    "s": [
+     [
+      0.1,
+      2.05
+     ]
+    ],
+    "e": [
+     [
+      1.45,
+      2.7
+     ]
+    ],
+    "w": [
+     [
+      0.6,
+      3.4
+     ]
+    ]
+   }
+  },
+  {
+   "id": "kitchen",
+   "label": "Kitchen",
+   "w": 3.5,
+   "d": 4.0,
+   "glb": "rooms/kitchen.glb",
+   "tris": 21715,
+   "kb": 261,
+   "doors": {
+    "n": [],
+    "s": [
+     [
+      0.9,
+      3.4
+     ]
+    ],
+    "e": [],
+    "w": []
+   }
+  },
+  {
+   "id": "bathroom",
+   "label": "Bathroom",
+   "w": 3.0,
+   "d": 4.5,
+   "glb": "rooms/bathroom.glb",
+   "tris": 26395,
+   "kb": 289,
+   "doors": {
+    "n": [
+     [
+      1.1,
+      2.9
+     ]
+    ],
+    "s": [],
+    "e": [
+     [
+      0.1,
+      2.25
+     ]
+    ],
+    "w": [
+     [
+      2.7,
+      3.8
+     ]
+    ]
+   }
+  }
+ ]
+}

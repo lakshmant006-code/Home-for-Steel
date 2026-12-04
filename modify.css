@@ -93,3 +93,14 @@
 #m2Svg path.rm{fill:transparent;stroke:none;transition:fill .25s;shape-rendering:crispEdges}
 #m2Svg path.rm.hit,#m2Svg path.rm.peek{fill:rgba(109,76,255,.22)}
 .m2-rooms button small{margin-left:7px;font:400 .7rem/1 var(--font-mono,monospace);color:var(--mute,#5B6B78);letter-spacing:.02em}
+
+/* fixing what the plan reader found */
+.m2-edit{display:grid;gap:10px;margin:2px 0 4px;padding:14px;border:1px solid var(--line);background:#fff}
+.m2-edit[hidden]{display:none}
+.m2-edit>b{font-size:14px;color:var(--ink)}
+.m2-edit label{display:grid;gap:4px;font-size:12px;color:var(--mute,#5B6B78)}
+.m2-edit input{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink);font:inherit;font-size:14px}
+.m2-edit input:focus-visible{outline:2px solid var(--blue,#2E6A8E);outline-offset:2px}
+.m2-edit-b{display:flex;flex-wrap:wrap;gap:8px}
+.m2-edit .mut{margin:0;font-size:12px}
+#m2AddRoom{align-self:start}

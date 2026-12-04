@@ -14,20 +14,28 @@
 
   /* ---------- starting layouts (in feet) ---------- */
   var STARTERS = [
-    { name: 'Cottage, 1 bedroom', floors: [{ rooms: [
+    { name: 'ADU, 1 bedroom', show: 'Cottage, 1 bedroom', modes: ['home', 'showroom'], floors: [{ rooms: [
       { n: 'Living area', x: 0, y: 0, w: 16, d: 14 }, { n: 'Kitchen', x: 16, y: 0, w: 8, d: 14 }, { n: 'Bedroom 1', x: 0, y: 14, w: 12, d: 12 }, { n: 'Washroom', x: 12, y: 14, w: 8, d: 6 }, { n: 'Closet', x: 20, y: 14, w: 5, d: 6 }],
       openings: [{ k: 'door', x: 8, y: 14 }, { k: 'window', x: 8, y: 0 }, { k: 'window', x: 20, y: 0 }, { k: 'window', x: 0, y: 20 }, { k: 'door', x: 24, y: 7 }] }] },
-    { name: 'Ranch, 2 bedrooms', floors: [{ rooms: [
+    { name: 'ADU, 2 bedrooms', show: 'Ranch, 2 bedrooms', modes: ['home', 'showroom'], floors: [{ rooms: [
       { n: 'Living area', x: 0, y: 0, w: 16, d: 14 }, { n: 'Kitchen', x: 16, y: 0, w: 12, d: 11 }, { n: 'Dining', x: 28, y: 0, w: 11, d: 11 }, { n: 'Bedroom 1', x: 0, y: 14, w: 13, d: 14 },
       { n: 'Washroom', x: 13, y: 14, w: 8, d: 6 }, { n: 'Closet', x: 13, y: 20, w: 5, d: 6 }, { n: 'Bedroom 2', x: 21, y: 14, w: 11, d: 11 }],
       openings: [{ k: 'door', x: 8, y: 0 }, { k: 'window', x: 22, y: 0 }, { k: 'window', x: 33, y: 0 }, { k: 'window', x: 0, y: 21 }, { k: 'window', x: 26, y: 25 }] }] },
-    { name: 'Two storeys, 3 bedrooms', floors: [
+    { name: 'Two storeys, 3 bedrooms', modes: ['showroom'], floors: [
       { rooms: [{ n: 'Living area', x: 0, y: 0, w: 16, d: 17 }, { n: 'Kitchen', x: 16, y: 0, w: 12, d: 11 }, { n: 'Dining', x: 28, y: 0, w: 11, d: 11 }, { n: 'Washroom', x: 16, y: 11, w: 8, d: 6 }, { n: 'Pantry', x: 24, y: 11, w: 5, d: 6 }],
         stairs: [{ x: 11.5, y: 3, w: 3.5, d: 12, dir: 'n' }],
         openings: [{ k: 'door', x: 8, y: 17 }, { k: 'window', x: 22, y: 0 }, { k: 'window', x: 33, y: 0 }, { k: 'window', x: 0, y: 8 }, { k: 'window', x: 6, y: 0 }, { k: 'window', x: 0, y: 14 }] },
       { rooms: [{ n: 'Bedroom 1', x: 0, y: 0, w: 16, d: 17 }, { n: 'Bedroom 2', x: 16, y: 0, w: 11, d: 11 }, { n: 'Bedroom 3', x: 27, y: 0, w: 12, d: 11 }, { n: 'Washroom', x: 16, y: 11, w: 8, d: 6 }, { n: 'Closet', x: 24, y: 11, w: 5, d: 6 }],
-        openings: [{ k: 'window', x: 5, y: 0 }, { k: 'window', x: 11, y: 0 }, { k: 'window', x: 21, y: 0 }, { k: 'window', x: 32, y: 0 }, { k: 'window', x: 0, y: 8 }, { k: 'window', x: 0, y: 14 }, { k: 'window', x: 27, y: 6 }, { k: 'window', x: 39, y: 6 }] }] }
+        openings: [{ k: 'window', x: 5, y: 0 }, { k: 'window', x: 11, y: 0 }, { k: 'window', x: 21, y: 0 }, { k: 'window', x: 32, y: 0 }, { k: 'window', x: 0, y: 8 }, { k: 'window', x: 0, y: 14 }, { k: 'window', x: 27, y: 6 }, { k: 'window', x: 39, y: 6 }] }] },
+    { name: 'Tiny home, 208 sq ft', modes: ['home'], first: 1, floors: [{ rooms: [{ n: 'Living and kitchen', x: 0, y: 0, w: 12, d: 8 }, { n: 'Bedroom', x: 12, y: 0, w: 9, d: 8 }, { n: 'Washroom', x: 21, y: 0, w: 5, d: 8 }],
+      openings: [{ k: 'door', x: 0, y: 4 }, { k: 'window', x: 6, y: 0 }, { k: 'window', x: 6, y: 8 }, { k: 'window', x: 16, y: 0 }, { k: 'window', x: 16, y: 8 }, { k: 'door', x: 12, y: 4 }, { k: 'door', x: 21, y: 4 }] }] }
   ];
+  var MODES = {
+    home: { key: 'ubc.project.home', limit: 1000, floors: 2, label: 'Tiny homes and ADUs', strip: '<b>Tiny homes and ADUs</b>, up to 1,000 sq ft. For bigger homes, <a href="#shop">shop ready plans</a> or <a href="#showroom">build in the Showroom</a>.', head: 'Design your tiny home or ADU' },
+    showroom: { key: 'ubc.project.showroom', limit: 0, floors: 4, label: '', strip: '<b>Showroom</b>: build a home of any size, up to 4 floors. Tiny homes and ADUs can also be designed on <a href="#top">the home page</a>.', head: 'How do you want to start?' }
+  };
+  var mode = location.hash === '#showroom' ? 'showroom' : 'home';
+  B.setLimit(MODES[mode].limit, MODES[mode].floors, MODES[mode].label);
 
   /* ---------- turning measured pixels from a drawing into feet, rooms and openings in the builder ---------- */
   function importPx(o) {                                                     // o: { name, origin, rooms:[{n,b}], dets:[{cls,box}], fx, fy }
@@ -51,10 +59,11 @@
   }
 
   /* ---------- markup ---------- */
-  var STEPS = [['site', 'Site'], ['plan', 'Plan'], ['roof', 'Roof and elevation'], ['submit', 'Review and submit']];
+  var STEPS = [['site', 'Site'], ['plan', 'Plan'], ['roof', 'Roof and elevation'], ['tour', 'Walkthrough'], ['submit', 'Review and submit']];
   var nav = document.createElement('div'); nav.className = 'pj-flow'; nav.id = 'pjFlow'; nav.setAttribute('aria-label', 'Steps');
   nav.innerHTML = STEPS.map(function (s, i) { return '<button type="button" data-s="' + s[0] + '"><b>' + (i + 1) + '</b><span>' + s[1] + '</span></button>'; }).join('');
   root.insertBefore(nav, root.firstChild);
+  var strip = document.createElement('p'); strip.className = 'pj-limit'; strip.id = 'pjLimit'; strip.innerHTML = MODES[mode].strip; root.insertBefore(strip, nav);
 
   var site = document.createElement('section'); site.className = 'pj-pane pj-site'; site.id = 'pjSite'; site.setAttribute('aria-label', 'Your site');
   site.innerHTML =
@@ -86,7 +95,7 @@
     '<div class="pj-row"><span class="pj-l">Roof material</span>' + opts('mat', MATS, P.roof.mat) + '</div>' +
     '<div class="pj-row"><span class="pj-l">Wall style</span>' + opts('style', WALLS, P.facade.style) + '</div>' +
     '<p class="pj-note">The roof is built from the shapes of your floors: each block of rooms gets its own roof, and where they meet the ridges, hips and valleys are worked out exactly. Lower parts such as a garage get a roof that leans on the wall above. Pitch and overhang are assumptions you can change below. Our engineers detail the real roof framing.</p>' +
-    '<div class="pj-act"><button type="button" class="skb" data-go="plan">Back to the plan</button><button type="button" class="btn" data-go="submit">Review and submit</button></div>';
+    '<div class="pj-act"><button type="button" class="skb" data-go="plan">Back to the plan</button><button type="button" class="btn" data-go="tour">Next: walkthrough</button></div>';
   main.appendChild(roof);
 
   var hint = document.createElement('p'); hint.className = 'pj-hint'; hint.id = 'pjHint'; main.appendChild(hint);
@@ -102,6 +111,14 @@
   var next = document.createElement('button'); next.type = 'button'; next.className = 'btn'; next.id = 'pjNext'; next.textContent = 'Next: roof and elevation';
   $('.bm-act').appendChild(next);
 
+  var tourP = document.createElement('section'); tourP.className = 'pj-pane pj-tour'; tourP.id = 'pjTour'; tourP.setAttribute('aria-label', 'Walkthrough');
+  tourP.innerHTML = '<h2>Walk through your home</h2><p class="pj-lead">A furnished model of your plan. Walk it, see it from above, change the style and the time of day, or let it show you around.</p><div class="pj-tourhost" id="pjTourHost"></div>' +
+    '<details class="pj-det" id="pjShare"><summary>Share with a client</summary><p class="pj-note">Creates a link that opens a welcome screen and this walkthrough. Fill in what you want the client to see.</p><div class="pj-grid">' +
+    '<label>Project name<input id="shName" type="text" placeholder="The Elm Street Home"></label><label>Address<input id="shAddr" type="text" placeholder="12 Elm Street"></label><label>Price<input id="shPrice" type="text" placeholder="$245,000"></label>' +
+    '<label>Your name<input id="shWho" type="text" placeholder="Your name"></label><label>Phone<input id="shTel" type="tel" placeholder="Your phone"></label></div>' +
+    '<div class="pj-act"><button type="button" class="skb" id="shOpen">Open client view</button><button type="button" class="btn" id="shCopy">Copy client link</button></div><p class="pj-note" id="shMsg" role="status"></p></details>' +
+    '<div class="pj-act"><button type="button" class="skb" data-go="roof">Back to roof and elevation</button><button type="button" class="btn" data-go="submit">Review and submit</button></div>';
+  main.appendChild(tourP); root.appendChild(tourP);
   var sub = document.createElement('section'); sub.className = 'pj-pane pj-submit'; sub.id = 'pjSubmit'; sub.setAttribute('aria-label', 'Review and submit');
   root.appendChild(sub);
 
@@ -129,6 +146,7 @@
     var hp = '';
     if (s.target && f.sm.area) hp += '<span>' + num(f.sm.area) + ' of your ' + num(s.target) + ' sq ft target' + (f.sm.area > s.target * 1.05 ? ' (over)' : f.sm.area >= s.target * .95 ? ' (on target)' : '') + '</span>';
     if (f.env && f.sm.foot) hp += '<span class="' + (f.ok ? '' : 'pj-bad') + '">' + (f.ok ? 'Fits your lot: ' + Math.round(f.sm.foot.w) + ' × ' + Math.round(f.sm.foot.d) + ' ft in ' + Math.round(f.env.w) + ' × ' + Math.round(f.env.d) + ' ft' : 'Too big for your buildable area of ' + Math.round(f.env.w) + ' × ' + Math.round(f.env.d) + ' ft') + '</span>';
+    if (mode === 'home' && f.sm) hp += '<span>' + num(f.sm.area) + ' of ' + num(MODES.home.limit) + ' sq ft</span>';
     if (P.origin === 'upload') hp += '<span>Digitized from your upload. Plans copied from elsewhere may be protected by copyright, and using one is your responsibility.</span>';
     hint.innerHTML = hp;
   }
@@ -142,7 +160,7 @@
     return '<svg viewBox="' + (x0 - 1) + ' ' + (y0 - 1) + ' ' + (x1 - x0 + 2) + ' ' + (y1 - y0 + 2) + '" aria-hidden="true">' + rooms.map(function (r) { return '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.d + '"/>'; }).join('') + '</svg>';
   }
   function entryMenu() {
-    ent.innerHTML = '<div class="pj-ent"><h2>How do you want to start?</h2><div class="pj-cards">' +
+    ent.innerHTML = '<div class="pj-ent"><h2>' + MODES[mode].head + '</h2><div class="pj-cards">' +
       '<button type="button" class="pj-card" data-e="pick"><b>Pick a plan</b><span>Start from a ready layout, or one of our shop plans.</span></button>' +
       '<button type="button" class="pj-card" data-e="scratch"><b>Draw from scratch</b><span>Add rooms, doors and windows yourself from the toolbox on the left.</span></button>' +
       '<button type="button" class="pj-card" data-e="upload"><b>Upload a plan</b><span>A photo, scan or sketch. We turn it into a model you can change.</span></button></div>' +
@@ -151,9 +169,9 @@
   function entryPick() {
     var std = window.UBCStdPlan;
     ent.innerHTML = '<div class="pj-ent"><button type="button" class="pj-back" data-e="menu">Back</button><h2>Pick a plan</h2><div class="pj-list">' +
-      (std ? '<button type="button" class="pj-pick" data-e="ranch">' + preview(std.rooms.map(function (r) { return { x: r.b[0] / 21, y: r.b[1] / 21, w: (r.b[2] - r.b[0]) / 21, d: (r.b[3] - r.b[1]) / 21 }; })) + '<b>Ranch 2520 with garage</b><small>From the Shop · 3 bed · 2 bath</small></button>' : '') +
-      STARTERS.map(function (s, i) { var rs = s.floors[0].rooms; return '<button type="button" class="pj-pick" data-e="st" data-i="' + i + '">' + preview(rs) + '<b>' + s.name + '</b><small>' + s.floors.length + (s.floors.length > 1 ? ' floors' : ' floor') + ' · ' + num(totalArea(s.floors)) + ' sq ft</small></button>'; }).join('') +
-      '</div><p class="pj-note">Starting layouts to change as you like. For plans engineered for a specific lot, see the <a href="#shop">Shop</a>.</p></div>';
+      (std && mode === 'showroom' ? '<button type="button" class="pj-pick" data-e="ranch">' + preview(std.rooms.map(function (r) { return { x: r.b[0] / 21, y: r.b[1] / 21, w: (r.b[2] - r.b[0]) / 21, d: (r.b[3] - r.b[1]) / 21 }; })) + '<b>Ranch 2520 with garage</b><small>From the Shop · 3 bed · 2 bath</small></button>' : '') +
+      STARTERS.map(function (s, i) { return { s: s, i: i }; }).filter(function (q) { return q.s.modes.indexOf(mode) > -1; }).sort(function (a, b) { return (b.s.first || 0) - (a.s.first || 0); }).map(function (q) { var s = q.s, i = q.i, rs = s.floors[0].rooms; var nm = mode === 'showroom' && s.show ? s.show : s.name; return '<button type="button" class="pj-pick" data-e="st" data-i="' + i + '">' + preview(rs) + '<b>' + nm + '</b><small>' + s.floors.length + (s.floors.length > 1 ? ' floors' : ' floor') + ' · ' + num(totalArea(s.floors)) + ' sq ft</small></button>'; }).join('') +
+      '</div><p class="pj-note">' + (mode === 'home' ? 'Starting layouts for tiny homes and ADUs. For bigger homes, see the <a href="#shop">Shop</a> or the <a href="#showroom">Showroom</a>.' : 'Starting layouts to change as you like. For plans engineered for a specific lot, see the <a href="#shop">Shop</a>.') + '</p></div>';
   }
   function showEntry(v) { if (v === 'pick') entryPick(); else entryMenu(); if (G && !RM) G.from(ent.firstChild, { opacity: 0, y: 10, duration: .35, ease: 'power2.out' }); }
   function syncEntry() { ent.hidden = !(P.step === 'plan' && B.summary().rooms === 0 && !dismissed); }
@@ -175,19 +193,21 @@
   P.step = 'plan';
   function setStep(s) {
     var any = B.summary().rooms > 0;
-    if ((s === 'roof' || s === 'submit') && !any) { s = 'plan'; }
+    if ((s === 'roof' || s === 'tour' || s === 'submit') && !any) { s = 'plan'; }
+    var wasTour = P.step === 'tour'; if (wasTour && s !== 'tour') stopTour();
     P.step = s; root.setAttribute('data-step', s);
     $$('.pj-flow button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-s') === s); b.setAttribute('aria-current', b.getAttribute('data-s') === s ? 'step' : 'false'); });
     if (s === 'roof') B.setExt(true); else B.setExt(false);
     if (s === 'submit') renderSubmit();
+    if (s === 'tour') startTourStep();
     applySite(); syncEntry();
-    var pane = s === 'site' ? site : s === 'submit' ? sub : s === 'roof' ? roof : null;
+    var pane = s === 'site' ? site : s === 'submit' ? sub : s === 'roof' ? roof : s === 'tour' ? tourP : null;
     if (G && !RM && pane) G.from(pane, { opacity: 0, y: 12, duration: .4, ease: 'power2.out', clearProps: 'all' });
     syncNav();
   }
   function syncNav() {
     var any = B.summary().rooms > 0;
-    $$('.pj-flow button').forEach(function (b) { var k = b.getAttribute('data-s'); b.disabled = (k === 'roof' || k === 'submit') && !any; });
+    $$('.pj-flow button').forEach(function (b) { var k = b.getAttribute('data-s'); b.disabled = (k === 'roof' || k === 'tour' || k === 'submit') && !any; });
   }
   root.addEventListener('click', function (e) {
     var g = e.target.closest('[data-go]'); if (g) { setStep(g.getAttribute('data-go')); return; }
@@ -206,10 +226,27 @@
     B.redraw(); save();
   });
 
+  /* ---------- the walkthrough step ---------- */
+  var tourInst = null, tourGen = 0;
+  function tourData() { var d = B.data(); d.meta = { name: $('#shName').value.trim(), address: $('#shAddr').value.trim() || (P.site && P.site.address) || '', price: $('#shPrice').value.trim(), contactName: $('#shWho').value.trim(), phone: $('#shTel').value.trim() }; return d; }
+  function startTourStep() {
+    stopTour(); var host = $('#pjTourHost'), g = ++tourGen; host.innerHTML = '<p class="pj-note">Furnishing your home…</p>';
+    if (!window.UBCTour) { host.innerHTML = '<p class="pj-note">The walkthrough did not load.</p>'; return; }
+    var box = document.createElement('div'); box.className = 'tr-box'; setTimeout(function () {
+      if (g !== tourGen) return; host.innerHTML = ''; host.appendChild(box);
+      window.UBCTour.mount(box, tourData(), { onReady: function (t) { var c = t.selfCheck(); t.ui_.check.textContent = c.issues.length ? 'Checked against your plan: ' + c.issues.length + ' differences, see the model check.' : 'Checked against your plan: all ' + c.rooms + ' rooms, ' + c.walls + ' wall stretches and every opening match.'; } }, function (err, t) { if (g !== tourGen) { if (t) t.dispose(); return; } if (err) { host.innerHTML = '<p class="pj-note">The 3D view could not start in this browser.</p>'; return; } tourInst = t; });
+    }, 30);
+  }
+  function stopTour() { tourGen++; if (tourInst) { tourInst.dispose(); tourInst = null; } }
+  function link() { return window.UBCTour.encode(tourData()).then(function (s) { return location.origin + location.pathname + '#tour=' + s; }); }
+  $('#shCopy').addEventListener('click', function () { link().then(function (l) { var m = $('#shMsg'); try { navigator.clipboard.writeText(l).then(function () { m.textContent = 'Link copied. Anyone with it can open the walkthrough.'; }, function () { m.textContent = l; }); } catch (e) { m.textContent = l; } }); });
+  $('#shOpen').addEventListener('click', function () { link().then(function (l) { window.open(l, '_blank'); }); });
+
   /* ---------- review and submit ---------- */
   function renderSubmit() {
     var f = fit(), s = f.s, sm = f.sm, unchanged = P.origin === 'upload' && !P.edited;
     var rows = [];
+    rows.push(['Project', mode === 'home' ? 'Tiny home or ADU' : 'Home from the Showroom']);
     rows.push(['Started from', P.origin === 'upload' ? 'A plan you uploaded' + (P.originName ? ' (' + esc(P.originName) + ')' : '') : P.origin === 'plan' ? esc(P.originName || 'A ready plan') : 'Drawn from scratch']);
     if (s.addr || s.parcel) rows.push(['Site', esc([s.addr, s.parcel ? 'Parcel ' + s.parcel : ''].filter(Boolean).join(' · '))]);
     if (f.env) rows.push(['Lot', s.lw + ' × ' + s.ld + ' ft, buildable ' + Math.round(f.env.w) + ' × ' + Math.round(f.env.d) + ' ft' + (f.ok === false ? ' <span class="pj-bad">(plan does not fit)</span>' : '')]);
@@ -238,15 +275,16 @@
   }
 
   /* ---------- the project is kept in this browser, so a reload does not lose it ---------- */
-  var KEY = 'ubc.project.v1', saveT = 0;
-  function save() {
+  var KEY = MODES[mode].key, saveT = 0;
+  function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 400); }
+  function saveNow() {
     clearTimeout(saveT);
-    saveT = setTimeout(function () {
+    {
       try {
         var d = B.serialize(); d.siteInputs = { addr: inAddr.value, parcel: inParcel.value, target: inTarget.value, lw: inLW.value, ld: inLD.value, sb: inSB.value };
         if (B.summary().rooms) localStorage.setItem(KEY, JSON.stringify(d)); else localStorage.removeItem(KEY);
       } catch (e) {}
-    }, 400);
+    }
   }
   function syncRoofUi() {
     [['roof', P.roof.type], ['mat', P.roof.mat], ['style', P.facade.style]].forEach(function (g) {
@@ -264,11 +302,30 @@
   $('.bm-act').insertBefore(over, $('#bmClear'));
   over.addEventListener('click', function () {
     if (!window.confirm('Start over? This removes every floor, room, door and window you have added.')) return;
-    B.load({ origin: 'scratch', floors: [] }); P.roof.type = 'gable'; P.roof.mat = 'shingle'; P.facade.style = 'lap'; P.facade.color = '#ece7dc'; syncRoofUi();
-    [inAddr, inParcel, inTarget, inLW, inLD].forEach(function (i) { i.value = ''; }); inSB.value = 10;
-    try { localStorage.removeItem(KEY); } catch (e) {}
+    freshProject(); try { localStorage.removeItem(KEY); } catch (e) {}
     dismissed = false; showEntry('menu'); setStep('plan');
   });
+  function freshProject() {
+    B.load({ origin: 'scratch', floors: [] }); P.roof.type = 'gable'; P.roof.mat = 'shingle'; P.facade.style = 'lap'; P.facade.color = '#ece7dc'; syncRoofUi();
+    [inAddr, inParcel, inTarget, inLW, inLD].forEach(function (i) { i.value = ''; }); inSB.value = 10;
+  }
+  /* the same builder serves two places: the home page (tiny homes and ADUs only) and the Showroom (any size). Each keeps its own project. */
+  var homeHost = root.parentNode, showHost = document.getElementById('showroomHost');
+  function setMode(m) {
+    if (m === mode) return;
+    saveNow(); mode = m; KEY = MODES[m].key; B.setLimit(MODES[m].limit, MODES[m].floors, MODES[m].label);
+    strip.innerHTML = MODES[m].strip;
+    var mm = document.getElementById('bmMsg'); if (mm) mm.textContent = '';
+    if (!restoreSaved()) { freshProject(); dismissed = false; }
+    showEntry('menu'); setStep('plan'); syncSettings(); runCheck();
+  }
+  function place() {
+    var want = mode === 'showroom' && showHost ? showHost : homeHost;
+    if (root.parentNode !== want) { want.appendChild(root); setTimeout(function () { B.redraw(); if (window.ScrollTrigger) window.ScrollTrigger.refresh(); }, 60); }
+  }
+  function syncRoute() { var m = location.hash === '#showroom' ? 'showroom' : 'home'; setMode(m); place(); }
+  addEventListener('hashchange', syncRoute);
+  window.UBCProject.useShowroom = function () { setMode('showroom'); place(); };
 
   /* ---------- building settings and the model check ---------- */
   function syncSettings() {
@@ -317,7 +374,7 @@
     if (G && !RM && h1) G.to(h1, { opacity: 0, y: -14, duration: .7, ease: 'power2.inOut', onComplete: done }); else done();
   }
   if (hero) {
-    var hh = location.hash, skip = (hh && hh !== '#top' && hh !== '#') || /[?&]nointro/.test(location.search);
+    var hh = location.hash, skip = true;   // the home page shows its heading and the builder together, no intro
     if (skip) { hero.classList.remove('intro'); opened = true; }
     else {
       var armed = false, arm = function () { if (armed) return; armed = true; setTimeout(openBuilder, 3000); };
@@ -326,6 +383,6 @@
       document.addEventListener('keydown', function onKey(e) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { openBuilder(); document.removeEventListener('keydown', onKey); } });
     }
   }
-  var had = restoreSaved(); showEntry('menu'); setStep('plan'); syncSettings(); runCheck();
+  place(); var had = restoreSaved(); showEntry('menu'); setStep('plan'); syncSettings(); runCheck();
   if (had) { var m = document.getElementById('bmMsg'); if (m) m.textContent = 'Welcome back: your last plan is restored. Use Start over for a new one.'; }
 })();

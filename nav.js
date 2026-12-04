@@ -37,6 +37,7 @@
     if (shop && !shop.hidden) return setActive('shop');
     if (mod && !mod.hidden) return setActive('modify');
     if (bring && !bring.hidden) return setActive('bring');
+    var sr = document.getElementById('showroomPage'); if (sr && !sr.hidden) return setActive('showroom');
     var cp = document.getElementById('contactPage'); if (cp && !cp.hidden) return setActive('contact');
     if (home && home.hidden) return setActive(null);
     var y = 140, k = 'home';

@@ -1,0 +1,278 @@
+{
+ "bathroom_vanity_set": "Bathroom vanity set",
+ "beige_carpet": "Beige carpet",
+ "carmo_sofa": "Carmo sofa",
+ "carpet": "Carpet",
+ "ceiling_lights": "Ceiling lights",
+ "radiant_round_carpet": "Radiant round carpet",
+ "shower_cabinet": "Shower cabinet",
+ "shower_set": "Shower set",
+ "tv_cabinet": "Tv cabinet",
+ "wall_lamp_sn03": "Wall lamp sn03",
+ "wall_shelves": "Wall shelves",
+ "tour_armchair": "Tour armchair",
+ "tour_bookshelf": "Tour bookshelf",
+ "tour_coffee_table": "Tour coffee table",
+ "tour_dining_chair": "Tour dining chair",
+ "tour_dining_table": "Tour dining table",
+ "tour_double_bed": "Tour double bed",
+ "tour_floor_lamp": "Tour floor lamp",
+ "tour_office_chair": "Tour office chair",
+ "tour_office_desk": "Tour office desk",
+ "tour_sofa": "Tour sofa",
+ "tour_wardrobe": "Tour wardrobe",
+ "bedroom_01": {
+  "label": "Double bed with headboard",
+  "room": "bedroom",
+  "x": 0.962,
+  "y": -0.36,
+  "turn": 180,
+  "cat": "Beds"
+ },
+ "bedroom_02": {
+  "label": "Tall bookshelf",
+  "room": "bedroom",
+  "x": -2.014,
+  "y": 1.446,
+  "turn": 0,
+  "cat": "Storage"
+ },
+ "bedroom_03": {
+  "label": "Study desk with shelves and chair",
+  "room": "bedroom",
+  "x": -0.93,
+  "y": 1.006,
+  "turn": 0,
+  "cat": "Tables"
+ },
+ "bedroom_04": {
+  "label": "TV unit with tall shelf",
+  "room": "bedroom",
+  "x": 1.004,
+  "y": 1.332,
+  "turn": 0,
+  "cat": "Storage",
+  "kind": "wall",
+  "mount": 0.56
+ },
+ "bedroom_05": {
+  "label": "Wall clock",
+  "room": "bedroom",
+  "x": -0.596,
+  "y": 1.525,
+  "turn": 0,
+  "cat": "Decor",
+  "kind": "wall",
+  "mount": 2.13
+ },
+ "kitchen_01": {
+  "label": "Oven and sink units",
+  "x": -0.017,
+  "y": 0.917,
+  "turn": 0,
+  "cat": "Storage"
+ },
+ "kitchen_03": {
+  "label": "Kitchen window panel",
+  "x": -0.848,
+  "y": -0.131,
+  "turn": 90,
+  "cat": "Decor",
+  "kind": "wall",
+  "mount": 1.41
+ },
+ "kitchen_05": {
+  "label": "Kitchen island",
+  "x": 0.608,
+  "y": -0.465,
+  "turn": 0,
+  "cat": "Storage",
+  "room": "kitchen"
+ },
+ "kitchen_07": {
+  "label": "Gas hob",
+  "x": -1.292,
+  "y": -0.54,
+  "turn": 90,
+  "cat": "Storage",
+  "kind": "wall",
+  "mount": 0.83
+ },
+ "kitchen_09": {
+  "label": "Bar stool",
+  "x": 1.181,
+  "y": -0.047,
+  "turn": 0,
+  "cat": "Chairs",
+  "room": "kitchen"
+ },
+ "kitchen_10": {
+  "label": "Bar stool, tall",
+  "x": 1.181,
+  "y": -0.802,
+  "turn": 0,
+  "cat": "Chairs",
+  "room": "kitchen"
+ },
+ "kitchen_02": {
+  "label": "Kitchen panel",
+  "x": -1.034,
+  "y": -1.452,
+  "turn": 180,
+  "hide": true
+ },
+ "kitchen_04": {
+  "label": "Kitchen fitting",
+  "x": -1.417,
+  "y": -1.055,
+  "turn": 90,
+  "hide": true,
+  "kind": "wall",
+  "mount": 1.41
+ },
+ "kitchen_06": {
+  "label": "Kitchen fitting",
+  "x": -1.417,
+  "y": -0.015,
+  "turn": 90,
+  "hide": true,
+  "kind": "wall",
+  "mount": 1.41
+ },
+ "kitchen_08": {
+  "label": "Kitchen fitting",
+  "x": -1.286,
+  "y": 1.508,
+  "turn": 90,
+  "hide": true,
+  "kind": "wall",
+  "mount": 1.47
+ },
+ "bathroom_01": {
+  "label": "Toilet",
+  "room": "bathroom",
+  "x": -0.252,
+  "y": -1.428,
+  "turn": 180,
+  "cat": "Bath",
+  "kind": "wall",
+  "mount": 0.18
+ },
+ "bathroom_03": {
+  "label": "Wall light",
+  "room": "bathroom",
+  "x": -0.759,
+  "y": 1.186,
+  "turn": 90,
+  "hide": true,
+  "kind": "wall",
+  "mount": 1.71
+ },
+ "bathroom_04": {
+  "label": "Freestanding bathtub",
+  "room": "bathroom",
+  "x": 0.873,
+  "y": 1.055,
+  "turn": 270,
+  "cat": "Bath"
+ },
+ "bathroom_05": {
+  "label": "Wall light",
+  "room": "bathroom",
+  "x": -0.759,
+  "y": -0.225,
+  "turn": 90,
+  "hide": true,
+  "kind": "wall",
+  "mount": 1.71
+ },
+ "bathroom_06": {
+  "label": "Double vanity with two wash basins",
+  "room": "bathroom",
+  "x": -0.715,
+  "y": 0.494,
+  "turn": 90,
+  "cat": "Bath",
+  "kind": "wall",
+  "mount": 0.58
+ },
+ "bathroom_07": {
+  "label": "Bath panel",
+  "room": "bathroom",
+  "x": -0.725,
+  "y": 0.497,
+  "turn": 90,
+  "hide": true,
+  "kind": "wall",
+  "mount": 0.29
+ },
+ "bathroom_08": {
+  "label": "Shower column",
+  "room": "bathroom",
+  "x": 1.273,
+  "y": 1.053,
+  "turn": 270,
+  "cat": "Bath",
+  "kind": "wall",
+  "mount": 0.82
+ },
+ "bathroom_09": {
+  "label": "Rain shower head",
+  "room": "bathroom",
+  "x": 0.908,
+  "y": 1.046,
+  "turn": 270,
+  "cat": "Bath",
+  "kind": "wall",
+  "mount": 2.52
+ },
+ "dining_set_modern": {
+  "label": "Round dining table, four chairs",
+  "cat": "Tables"
+ },
+ "dining_set_oval": {
+  "label": "Long oval dining table with chairs",
+  "cat": "Tables"
+ },
+ "bathtub_freestanding": {
+  "label": "Freestanding bathtub",
+  "cat": "Bath"
+ },
+ "bathtub_compact": {
+  "label": "Compact bathtub",
+  "cat": "Bath",
+  "kind": "wall",
+  "mount": 0.0
+ },
+ "bathtub_oval": {
+  "label": "Oval bathtub with mixer",
+  "cat": "Bath"
+ },
+ "vanity_basin": {
+  "label": "Wash basin cabinet",
+  "cat": "Bath",
+  "kind": "wall",
+  "mount": 0.0
+ },
+ "vanity_cabinet": {
+  "label": "Bathroom cabinet",
+  "cat": "Bath",
+  "kind": "wall",
+  "mount": 0.0
+ },
+ "vanity_large": {
+  "label": "Wide bathroom vanity",
+  "cat": "Bath",
+  "kind": "wall",
+  "mount": 0.0
+ },
+ "kitchen_cabinets": {
+  "label": "Kitchen (as in Blender)",
+  "room": "kitchen",
+  "x": 0.0,
+  "y": 0.0,
+  "turn": 0,
+  "cat": "Storage",
+  "kind": "fixed"
+ }
+}

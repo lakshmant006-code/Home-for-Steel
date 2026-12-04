@@ -249,3 +249,41 @@ html .hero.intro .bm{animation:introFree 0s 14s forwards}
 .pj-list{margin:0;padding:0 0 0 18px;display:grid;gap:5px;font-size:.84rem;line-height:1.4;color:var(--ink,#0B2233)}.pj-list.e{color:#B3152B}
 .pj-banner{position:absolute;left:12px;top:12px;z-index:6;padding:8px 12px;border:1px solid #0B0C0E;border-radius:0;background:#fff;color:#0B0C0E;font:600 .78rem/1.2 var(--font-text,Inter,sans-serif);cursor:pointer}.pj-banner.bad{background:#B3152B;border-color:#B3152B;color:#fff}.pj-banner[hidden]{display:none}
 @media(max-width:1000px){.pj-sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* the line that says what this builder is for */
+.pj-limit{margin:0;padding:10px 14px;border:1px solid var(--rule-strong,rgba(30,34,40,.28));background:#fff;font:500 .84rem/1.45 var(--font-text,Inter,sans-serif);color:var(--ink,#0B2233)}
+.pj-limit a{color:inherit;font-weight:600}
+html .hero p.pj-limit{max-width:none!important;margin:0!important;text-align:left!important;font-size:.84rem!important;line-height:1.45!important;color:var(--ink,#0B2233)!important;text-shadow:none!important}
+#showroomPage .bm{width:100%;max-width:1240px;margin:0 auto}
+#showroomPage .sheet{padding-bottom:48px}
+#showroomHost{margin-top:18px}
+/* Showroom switch: design your own plan, or furnish the Plan House */
+.srt{display:flex;flex-wrap:wrap;margin-top:24px;gap:8px}
+.srt button{min-height:44px;padding:0 20px;border:1px solid #0B0C0E;border-radius:0;background:#fff;color:#0B0C0E;font:500 .9375rem/1 var(--font-text);cursor:pointer}
+.srt button:hover{box-shadow:inset 0 0 0 1px #0B0C0E}
+.srt button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.srt button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+#planHouse,#roomBlocks{margin-top:18px}
+.srt,#planHouse,#roomBlocks{padding-inline:22px}
+#planHouse>.sub,#roomBlocks>.sub{padding-inline:0}
+#planHouse iframe,#roomBlocks iframe{display:block;width:100%;height:calc(100vh - 100px);min-height:620px;border:1px solid var(--rule);background:var(--sheet)}
+
+#roomBuilder[data-step="tour"] .bm-wrap,#roomBuilder[data-step="tour"] .pj-site,#roomBuilder[data-step="tour"] .pj-roof,#roomBuilder[data-step="tour"] .pj-submit{display:none}
+#roomBuilder[data-step="site"] .pj-tour,#roomBuilder[data-step="plan"] .pj-tour,#roomBuilder[data-step="roof"] .pj-tour,#roomBuilder[data-step="submit"] .pj-tour{display:none}
+#roomBuilder[data-step="tour"] .pj-det.pj-check-box,#roomBuilder[data-step="tour"] #pjSettings{display:none}
+.pj-tour .pj-act{justify-content:space-between}
+
+/* liquid bridge between two walls, the fuse, and the shared wall */
+.bm-liq,.bm-fuse,.bm-wall{fill:#0B0C0E;stroke:none}
+
+/* Showroom opens on the room blocks, which fill the whole window under the nav bar */
+#showroom.srfull{max-width:none;width:100%;margin:64px 0 0;border:0}
+#showroom.srfull:before,#showroom.srfull:after,#showroom.srfull>h2.lead,#showroom.srfull>.srt{display:none}
+#showroom.srfull #roomBlocks{margin:0;padding:0}
+#showroom.srfull #roomBlocks iframe{height:calc(100vh - 64px);min-height:560px;border:0}
+
+/* home page: just the heading, still, filling the first screen; the plan builder lives in the Showroom */
+html .hero{min-height:100svh;display:grid;align-items:center;justify-items:center;padding:calc(64px + 24px) 0 48px}
+html .hero>.bm{display:none}
+html .hero .htop{position:relative;width:auto;height:auto;margin:0 auto;padding:0 var(--g,clamp(20px,4vw,56px));overflow:visible;clip:auto;white-space:normal;text-align:center;cursor:default;pointer-events:auto}
+html .hero h1{max-width:17ch;margin:0 auto;text-align:center;font-size:clamp(2.4rem,6.4vw,5.6rem)!important;line-height:1.04!important;letter-spacing:-.03em!important;text-shadow:none!important}

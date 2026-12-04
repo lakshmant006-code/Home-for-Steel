@@ -1,3 +1,4 @@
+@font-face{font-family:"LiquiType Custom";src:url("assets/fonts/LiquiType-Custom.woff") format("woff");font-weight:100 900;font-style:normal;font-display:swap}
 /* ==========================================================================
    Design system implementation. The rules live in DESIGN.md; this file is loaded last so it wins.
    Sheets are square, tools are round. Three type families, three jobs.
@@ -136,3 +137,6 @@ footer.hf .hf-copy{font-size:.875rem}
 
 /* the hidden attribute always wins over component display rules */
 [hidden]{display:none!important}
+
+/* Home page main heading only: LiquiType Custom */
+#home .hero h1,.hero h1{font-family:"LiquiType Custom","Inter Tight",system-ui,sans-serif!important;font-weight:400!important;font-synthesis:none}
