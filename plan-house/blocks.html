@@ -353,7 +353,8 @@ async function addRoom(id, x, y, rot = 0, defaults = true) {
   buildContents(def).then(c => { r.holder.add(c); touch(); });
   if (defaults && def.items) (async () => { for (const [file, ix, iy, turn, back, maxw] of def.items) {   // the living room's furniture are ordinary pieces, so they can be moved, changed and never overlap
     const g = await mkPiece(file); let sc = 1; if (maxw) sc = Math.min(1, maxw / Math.max(...g.userData.size));
-    await addPiece(r, file, ix, back ? iy + g.userData.size[1] * sc / 2 : iy, turn, {scale:sc}); } })();
+    const q = await addPiece(r, file, ix, back ? iy + g.userData.size[1] * sc / 2 : iy, turn, {scale:sc});
+    if (def.id === 'bathroom') snapToWalls(r, q); } })();
   return r;
 }
 function place(r, jump) { r.tx = r.x; r.tz = -r.y; r.tr = r.rot * Math.PI / 2; if (jump) { r.group.position.set(r.tx, 0, r.tz); r.group.rotation.y = r.tr; } touch(); }
@@ -508,11 +509,7 @@ function inside(def, q, x, y, turn, scale, k = 1) {                   // does th
 function blocked(r, q, x, y, turn = q.turn, scale = q.scale) {        // null if the spot is free, else why not
   const kind = q.g.userData.kind; if (kind !== 'floor') return null;
   if (!inside(r.def, q, x, y, turn, scale)) return 'wall';
-  const me = box(q, x, y, turn, scale);
-  for (const o of r.pieces) if (o !== q && o.g.userData.kind === 'floor' && obbHit(me, box(o, o.x, o.y, o.turn, o.scale))) return 'piece';
-  if (r.occ) { const c = Math.cos(me.a), s = Math.sin(me.a), step = .05;
-    for (let u = -me.hw; u <= me.hw + 1e-6; u += step) for (let v = -me.hd; v <= me.hd + 1e-6; v += step) if (occAt(r, x + u * c + v * s, y + u * s - v * c)) return 'furniture'; }
-  return null;
+  return null;                                                      // pieces may touch and overlap each other and the room's own furniture; only the walls hold them in
 }
 function wallSnap(r, q, x, y, scale = q.scale) {                      // wall pieces hang on the nearest wall, facing in
   const hw = r.def.w / 2 - THICK, hd = r.def.d / 2 - THICK, [w, d] = fp({g:q.g, scale}), dep = d / 2 + .005;
@@ -530,6 +527,15 @@ function freeSpot(r, q, x, y) {                                       // the nea
     if (!blocked(r, q, cx, cy, q.turn, q.scale)) return [cx, cy, q.turn];
   }
   return null;
+}
+function snapToWalls(r, q) {                                         // a bathroom's fittings start touching the walls: hung pieces on the nearest wall, floor pieces pushed to any wall within reach
+  if (q.g.userData.kind === 'wall') { const w = wallSnap(r, q, q.x, q.y); q.x = w.x; q.y = w.y; q.turn = w.turn; placePiece(q); return; }
+  const b = box(q, q.x, q.y, q.turn, q.scale, 1), c = Math.abs(Math.cos(b.a)), s = Math.abs(Math.sin(b.a)), ex = b.hw * c + b.hd * s, ey = b.hw * s + b.hd * c;
+  const hw = r.def.w / 2 - THICK, hd = r.def.d / 2 - THICK, REACH = .7;
+  const gx = [hw - (q.x + ex), (q.x - ex) + hw], gy = [hd - (q.y + ey), (q.y - ey) + hd];      // gaps to the east/west and north/south walls
+  if (gx[0] < REACH && gx[0] <= gx[1]) q.x += gx[0]; else if (gx[1] < REACH) q.x -= gx[1];
+  if (gy[0] < REACH && gy[0] <= gy[1]) q.y += gy[0]; else if (gy[1] < REACH) q.y -= gy[1];
+  placePiece(q);
 }
 function placePiece(q) {
   q.g.position.set(q.x, .02, -q.y); q.g.rotation.y = q.turn * Math.PI / 180; q.g.scale.setScalar(q.scale);
