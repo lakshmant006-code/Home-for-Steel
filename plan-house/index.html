@@ -179,7 +179,7 @@ const PAINTS = {white:['Warm white','#e8e6e0'], linen:['Linen','#e6dbc6'], sage:
 const HOUSE = [
   {id:'walls', label:'Wall finish', map:SIDING, def:'warm_white'},
   {id:'roofing', label:'Roof', map:ROOFS, def:'shingle'},
-  {id:'door', label:'Doors', map:DOORS, def:'cedar'},
+  {id:'door', label:'Doors', map:DOORS, def:'white'},
   {id:'floor', label:'Main floor', map:FLOORS, def:'oak', inside:true},
   {id:'paint', label:'Wall paint', map:PAINTS, def:'white', inside:true}];
 const ROOMS = [
@@ -242,11 +242,34 @@ function startViewer() {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.025;
   scene.add(sun, sun.target);
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({color:new THREE.Color('#7d9068').convertSRGBToLinear(), roughness:1}));
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(7.8, -0.13, -6.7);
+  /* an exterior view: a round green plate with trees round its edge, a little fog, a pale sky */
+  const CX = 7.8, CZ = -6.7, PLATE = 32;
+  const ground = new THREE.Mesh(new THREE.CylinderGeometry(PLATE, PLATE, .3, 96), [new THREE.MeshStandardMaterial({color:new THREE.Color('#6b5a43').convertSRGBToLinear(), roughness:1}), new THREE.MeshStandardMaterial({color:new THREE.Color('#5e7f43').convertSRGBToLinear(), roughness:1}), new THREE.MeshStandardMaterial({color:new THREE.Color('#6b5a43').convertSRGBToLinear(), roughness:1})]);
+  ground.position.set(CX, -0.28, CZ);
   ground.receiveShadow = true;
   scene.add(ground);
+  scene.fog = new THREE.Fog(0xe4eae6, 48, 150);
+  stage.style.background = 'linear-gradient(#cfdbe3 0%, #e4ebe9 55%, #e8ece6 100%)';
+  { /* trees from Blender: the olive tree of the furniture set (without its pot), grown to garden size and planted in a loose arc behind the house only */
+    const CROWN = new THREE.IcosahedronGeometry(1, 1); let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    new THREE.GLTFLoader().load('items/tall_plant_olive.glb', g => {
+      const base = g.scene; const drop = []; base.traverse(o => { if (o.isMesh && /_(1|2)(\.\d+)?$/.test(o.name)) drop.push(o); }); drop.forEach(o => o.parent.remove(o));
+      const back = Math.atan2(-6, 5), ARC = 1.1, N = 20;                  // the back of the house is towards +x and -z
+      for (let i = 0; i < N; i++) {
+        const t = rnd(), ang = back + (t - .5) * 2 * ARC + (rnd() - .5) * .12, r = 18 + rnd() * 8 + (i % 2) * 4, sc = 3.2 + rnd() * 2;
+        const tr = base.clone(true); tr.scale.setScalar(sc); tr.rotation.y = rnd() * 6.28;
+        const px = CX + Math.cos(ang) * r, pz = CZ + Math.sin(ang) * r; tr.position.set(px, -.13 - .33 * sc, pz);
+        tr.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+        scene.add(tr);
+        for (let k = 0; k < 5; k++) {                                          // a full crown round the Blender branches: soft olive-green masses
+          const rr = sc * (.46 + rnd() * .2), a2 = rnd() * 6.28, d2 = rnd() * sc * .35;
+          const mm = new THREE.Mesh(CROWN, new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.24 + rnd() * .05, .3 + rnd() * .1, .3 + rnd() * .1).convertSRGBToLinear(), roughness:1, flatShading:true}));
+          mm.scale.set(rr, rr * .8, rr); mm.position.set(px + Math.cos(a2) * d2, -.13 + sc * (.95 + rnd() * .6), pz + Math.sin(a2) * d2); scene.add(mm);
+        }
+      }
+      touch();
+    }, undefined, () => {});
+  }
 
   renderer.shadowMap.autoUpdate = false;
   let until = 0; // draw only while something is changing, so an idle page costs nothing
@@ -323,12 +346,28 @@ function startViewer() {
     $('roof').setAttribute('aria-pressed', on);
     $('roof').textContent = on ? 'Roof shown' : 'Show roof';
   }
+  const CAP = new THREE.MeshStandardMaterial({color:linear('#55585c'), roughness:.9});
+  function splitCaps(o) {                                              // the cut top of every wall is a darkish grey line, as on a drawn plan
+    const g = o.geometry, pos = g.attributes.position, idx = g.index; if (!idx) return;
+    g.computeBoundingBox(); const y0 = g.boundingBox.min.y, lim = y0 + (g.boundingBox.max.y - y0) * .55;
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), caps = [], rest = [];
+    for (let i = 0; i < idx.count; i += 3) {
+      const ia = idx.getX(i), ib = idx.getX(i + 1), ic = idx.getX(i + 2);
+      a.fromBufferAttribute(pos, ia); b.fromBufferAttribute(pos, ib); c.fromBufferAttribute(pos, ic);
+      const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+      (n.y > .95 && (a.y + b.y + c.y) / 3 > lim ? caps : rest).push(ia, ib, ic);
+    }
+    if (!caps.length) return;
+    g.setIndex(caps.concat(rest)); g.clearGroups(); g.addGroup(0, caps.length, 0); g.addGroup(caps.length, rest.length, 1);
+    o.material = [CAP, o.material];
+  }
   const shellReady = load('shell.glb').then(g => {
     prepare(g.scene);
     g.scene.traverse(o => {
       if (!o.isMesh) return;
       const name = o.name + ' ' + (o.parent ? o.parent.name : '');
       const m = o.material;
+      if (/Exterior[ _]Walls_trim/.test(name)) { o.material = m.clone(); o.material.map = null; o.material.normalMap = null; o.material.color.copy(linear('#d9d6cf')); }   // the porch post and the wall caps: light grey, not cedar
       if (/PH_Seams/.test(name)) { o.material = m.clone(); parts.seams.push(o); }
       else if (/PH_Roof/.test(name)) parts.roof.push(o);
       if (/^SD_/.test(m.name) && !parts.walls.includes(m)) parts.walls.push(m);
@@ -337,6 +376,7 @@ function startViewer() {
       if (/^IN_oak_floor/.test(m.name) && !parts.floor.includes(m)) { m.userData.map = m.map; parts.floor.push(m); }
       if (/^PH_drywall/.test(m.name) && !parts.paint.includes(m)) parts.paint.push(m);
     });
+    g.scene.traverse(o => { if (o.isMesh && /(Interior|Exterior)[ _]Walls_(drywall|trim)/.test(o.name + ' ' + (o.parent ? o.parent.name : ''))) splitCaps(o); });
     scene.add(g.scene);
     applyHouse();
     setRoof(showRoof);
@@ -443,6 +483,15 @@ function startViewer() {
     await Promise.all(jobs.map(j => j.catch(() => failed++).then(() => status(`Loading the house… ${++done} of ${jobs.length}`))));
     status(failed ? `${failed} part(s) did not load. Reload the page to try again.` : '');
   }
+  function shoot(cam, tgt, w, h, roof) {                              // a still of the model from a given spot, as a JPEG data URL
+    const ow = stage.clientWidth, oh = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); setRoof(roof);
+    const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256; { const c = sky.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#b9d0e3'); gr.addColorStop(.62, '#e4ebe8'); gr.addColorStop(1, '#e8ece6'); c.fillStyle = gr; c.fillRect(0, 0, 2, 256); }
+    const skyTex = new THREE.CanvasTexture(sky); skyTex.encoding = THREE.sRGBEncoding; scene.background = skyTex;
+    goal = null; camera.position.copy(at(...cam)); controls.target.copy(at(...tgt)); camera.lookAt(controls.target);
+    renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+    const url = renderer.domElement.toDataURL('image/jpeg', .92);
+    scene.background = null; skyTex.dispose(); renderer.setSize(ow, oh, false); camera.aspect = ow / oh; camera.updateProjectionMatrix(); touch(); return url;
+  }
   return {look, setRoof, applyHouse, loadAll, toggleRoof: () => setRoof(!showRoof),
     setSlot: id => { status(state.slots[id].item && !cache[`items/${state.slots[id].item}.glb`] && byId[id].kind !== 'rug' ? 'Loading…' : ''); return setSlot(id).then(() => status(''), () => { wanted[id] = undefined; status('That item did not load. Choose it again to retry.'); }); },
     scene, camera, placed, parts};
@@ -525,7 +574,7 @@ for (const r of ROOMS) $('rooms').append(el('button', {textContent:r.name, oncli
 for (const r of ROOMS.filter(r => r.id !== 'finishes')) $('views').append(el('button', {textContent:'View ' + r.name.toLowerCase(), onclick:() => chooseRoom(r)}));
 
 /* ------------------------------------------------ pictures */
-const PICTURES = [['front','Front and side'],['rear','Rear and side'],['living','Great room'],['dining','Dining and kitchen'],['master','Primary bedroom'],['bedroom2','Bedroom 2'],['bedroom3','Bedroom 3'],['dollhouse','The whole house, roof removed']];
+const PICTURES = [['front','Front and left side'],['ext_right','Front and right side'],['ext_left','Left side'],['ext_aerial','From above'],['living','Great room'],['dining','Dining and kitchen'],['master','Primary bedroom'],['bedroom2','Bedroom 2'],['bedroom3','Bedroom 3'],['dollhouse','The whole house, roof removed']];
 for (const [file, name] of PICTURES) {
   const img = el('img', {src:`img/${file}.jpg`, alt:name, loading:'lazy'});
   const button = el('button', {onclick:() => { const d = $('big'); d.querySelector('img')?.remove(); d.append(el('img', {src:img.src, alt:name})); d.showModal(); }}, img);
