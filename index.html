@@ -10,7 +10,6 @@ function go(){d.classList.remove('gxp')}setTimeout(go,3000);addEventListener('lo
 </script>
 <style>.gxp nav,.gxp .hero h1,.gxp h2.lead,.gxp .hf-3d-head h2{visibility:hidden}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>if(!/^#(shop|showroom|modify|bring|contact|tour)/.test(location.hash))document.documentElement.classList.add("home-dark")</script>
 <title>Home Plans for Steel Redesign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -968,8 +967,13 @@ img,svg,canvas,video{-webkit-user-drag:none;user-drag:none}
 <header class="hero" id="top">
   <div class="htop"><h1>Your trusted source for ready-to-construct steel-framed home plans.</h1>
     <p class="hsub"><b>Tiny homes and ADUs</b>, up to 1,000 sq ft. For bigger homes, <a href="#shop">shop ready plans</a> or <a href="#showroom">build in the Showroom</a>.</p>
-    <div class="hcta"><a class="hw" href="mailto:marketing@homeplansforsteel.com?subject=Custom%20plan%20request">Request a custom plan</a><a class="ho" href="#contact">Contact Us</a></div></div>
+    <div class="hcta"><a class="hb" href="mailto:marketing@homeplansforsteel.com?subject=Custom%20plan%20request">Request a custom plan</a><a class="ho" href="#contact">Contact Us</a></div></div>
   <div class="bm" id="roomBuilder" aria-label="Build your own plan from rooms"></div>
+  <div class="hv" id="homeFrame">
+    <img class="hv-bg" src="assets/hero/frame-bg.jpg" alt="" aria-hidden="true">
+    <div class="hv-card"><video class="hv-v" id="homeVid" src="assets/modifyplan.mp4" poster="assets/modifyplan-poster.webp" autoplay muted loop playsinline preload="metadata" aria-label="Marking a change on a floor plan and watching it redraw"></video></div>
+  </div>
+  <script>(function(){var v=document.getElementById('homeVid');if(!v)return;var rm=matchMedia('(prefers-reduced-motion: reduce)').matches;if(rm){v.removeAttribute('autoplay');v.pause();return}if('IntersectionObserver'in window)new IntersectionObserver(function(e){if(e[0].isIntersecting){var p=v.play();if(p&&p.catch)p.catch(function(){})}else v.pause()},{threshold:.15}).observe(v)})();</script>
 </header>
 
 
@@ -1256,7 +1260,7 @@ document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
 
 /* ---------- separate views in one page: home, shop plans, modify a plan, upload your plan ---------- */
 (function(){var home=document.getElementById('home'),V={'#shop':document.getElementById('shopPage'),'#modify':document.getElementById('modifyPage'),'#about':document.getElementById('aboutPage'),'#showroom':document.getElementById('showroomPage'),'#contact':document.getElementById('contactPage')},T={'#shop':'Shop plans','#modify':'Modify a plan','#about':'About us','#showroom':'Showroom','#contact':'Contact us'};if(!home)return;
-  function route(){var hs=location.hash,pg=V[hs];home.hidden=!!pg;document.documentElement.classList.toggle('home-dark',!pg&&!/^#tour/.test(hs));Object.keys(V).forEach(function(k){V[k].hidden=(V[k]!==pg)});document.title=pg?T[hs]:'Home Plans for Steel';
+  function route(){var hs=location.hash,pg=V[hs];home.hidden=!!pg;Object.keys(V).forEach(function(k){V[k].hidden=(V[k]!==pg)});document.title=pg?T[hs]:'Home Plans for Steel';
     var top0=function(){scrollTo({top:0,left:0,behavior:'instant'})}; /* instant, never smooth: the page height changes while pages swap and a smooth scroll gets thrown off (it used to end up halfway down or in the footer) */
     if(pg){top0();return}
     dispatchEvent(new Event('resize'));
@@ -1462,7 +1466,7 @@ new IntersectionObserver(function(es){vis=es[0].isIntersecting;if(vis){start();i
 <link rel="stylesheet" href="builder.css">
 <link rel="stylesheet" href="tour.css">
 <link rel="stylesheet" href="trail.css">
-<link rel="stylesheet" href="home-dark.css">
+<link rel="stylesheet" href="home-hero.css">
 <link rel="stylesheet" href="nav.css">
 <link rel="stylesheet" href="contact.css">
 <script src="animations.js"></script>
