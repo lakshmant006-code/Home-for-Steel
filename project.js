@@ -374,7 +374,7 @@
     if (G && !RM && h1) G.to(h1, { opacity: 0, y: -14, duration: .7, ease: 'power2.inOut', onComplete: done }); else done();
   }
   if (hero) {
-    var hh = location.hash, skip = (hh && hh !== '#top' && hh !== '#') || /[?&]nointro/.test(location.search);
+    var hh = location.hash, skip = true;   // the home page shows its heading and the builder together, no intro
     if (skip) { hero.classList.remove('intro'); opened = true; }
     else {
       var armed = false, arm = function () { if (armed) return; armed = true; setTimeout(openBuilder, 3000); };

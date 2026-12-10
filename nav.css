@@ -135,3 +135,15 @@ html nav#siteNav .nl{grid-column:2;grid-row:1}
 html nav#siteNav .nr{grid-column:3;grid-row:1}
 html nav#siteNav .nmenu{grid-row:1}
 @media(min-width:1241px){html nav#siteNav{grid-template-columns:auto 1fr auto}html nav#siteNav .nl{grid-column:2}html nav#siteNav .nr{grid-column:3}}
+
+/* Showroom link: each letter takes a brick colour on hover or keyboard focus */
+html nav#siteNav .nl>a[data-k="showroom"] .sl{transition:color .2s ease}
+html nav#siteNav .nl>a[data-k="showroom"]:is(:hover,:focus-visible) .sl:nth-child(1){color:#C91A09}
+html nav#siteNav .nl>a[data-k="showroom"]:is(:hover,:focus-visible) .sl:nth-child(2){color:#E8710A}
+html nav#siteNav .nl>a[data-k="showroom"]:is(:hover,:focus-visible) .sl:nth-child(3){color:#D99A00}
+html nav#siteNav .nl>a[data-k="showroom"]:is(:hover,:focus-visible) .sl:nth-child(4){color:#237841}
+html nav#siteNav .nl>a[data-k="showroom"]:is(:hover,:focus-visible) .sl:nth-child(5){color:#0F8F8B}
+html nav#siteNav .nl>a[data-k="showroom"]:is(:hover,:focus-visible) .sl:nth-child(6){color:#0055BF}
+html nav#siteNav .nl>a[data-k="showroom"]:is(:hover,:focus-visible) .sl:nth-child(7){color:#6B3FA0}
+html nav#siteNav .nl>a[data-k="showroom"]:is(:hover,:focus-visible) .sl:nth-child(8){color:#C2185B}
+@media (prefers-reduced-motion:reduce){html nav#siteNav .nl>a[data-k="showroom"] .sl{transition:none}}

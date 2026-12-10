@@ -54,6 +54,12 @@
     '<aside class="m2-side">' +
     '<div class="m2-quote" id="m2Quote" hidden><b id="m2QT"></b><span id="m2QS"></span></div>' +
     '<div class="m2-lbl" id="m2RL">Or tap a room</div><div class="m2-rooms" id="m2Rooms"></div>' +
+    '<form class="m2-edit" id="m2Edit" hidden autocomplete="off"><b id="m2EditT">Fix this room</b>' +
+    '<label>Name<input id="m2EName" type="text" maxlength="40"></label>' +
+    '<label>Size in feet<input id="m2ESize" type="text" placeholder="12 x 14" inputmode="text"></label>' +
+    '<span class="m2-edit-b"><button type="button" class="skb" id="m2EScale">Use this size as the scale</button><button type="button" class="skb" id="m2EDel">Remove room</button></span>' +
+    '<p class="mut" id="m2EMsg"></p></form>' +
+    '<button type="button" class="skb" id="m2AddRoom" hidden>Add the selected area as a room</button>' +
     '<div class="m2-lbl">Quick changes</div><div class="m2-chips" id="m2Chips">' + CHIPS.map(function (c) { return '<button type="button" disabled>' + c + '</button>'; }).join('') + '</div>' +
     '<ol class="m2-list" id="m2List"><li class="empty">Your changes will be listed here.</li></ol>' +
     '<form class="m2-ask" id="m2Ask" autocomplete="off"><input id="m2In" type="text" placeholder="Ask for anything else…" aria-label="Describe a change"><button type="submit" class="skb red">Add</button></form>' +
@@ -228,7 +234,21 @@
     note.textContent = 'Reading the text on your plan…';
     window.UBCPlanOCR.read(imgEl).then(function (words) {
       if (fig !== mine) return;
-      var labels = window.UBCPlanOCR.label(words, rooms, rin), sc = window.UBCPlanOCR.scale(rooms, labels), named = 0, sized = 0, k = 0;
+      var labels = null, sr = null;
+      try { sr = window.UBCReadPlanSeeded ? window.UBCReadPlanSeeded(imgEl, window.UBCPlanOCR.spots(words)) : null; } catch (e) { sr = null; }
+      return (sr ? window.UBCPlanOCR.refine(imgEl, sr.rooms) : Promise.resolve()).then(function () {
+      if (fig !== mine) return;
+      if (sr && sr.rooms.length >= 3 && sr.rooms.length >= Math.min(rooms.length, 4)) {          // the names printed on the plan gave a better set of rooms than the wall lines did: use those
+        var cnt = {}, seen = {}, ft0 = mine.pxFtX || 0;
+        sr.rooms.forEach(function (q) { if (!/\d$/.test(q.name)) cnt[q.name] = (cnt[q.name] || 0) + 1; });
+        mine.rooms = rooms = sr.rooms.map(function (q) {
+          var nm = q.name; if (!/\d$/.test(nm) && cnt[nm] > 1) { seen[nm] = (seen[nm] || 0) + 1; nm += ' ' + seen[nm]; }
+          return { n: nm, b: q.b, rects: q.rects, d: ft0 ? [(q.b[2] - q.b[0]) / ft0, (q.b[3] - q.b[1]) / ft0] : null, ft: ft0, fx: ft0, fy: ft0, est: !!ft0, auto: true, srcDim: q.dim, srcPrint: q.print };
+        });
+        labels = rooms.map(function (r) { return { name: r.n, dim: r.srcDim, print: r.srcPrint }; });
+        drawRoomMarks();
+      } else labels = window.UBCPlanOCR.label(words, rooms, rin);
+      var sc = window.UBCPlanOCR.scale(rooms, labels), named = 0, sized = 0, k = 0;
       if (sc && mine.pxFtX && (sc.fx / mine.pxFtX < .5 || sc.fx / mine.pxFtX > 2)) sc = null;   // disagrees wildly with the door estimate: do not trust it
       if (sc) { mine.pxFtX = sc.fx; mine.pxFtY = sc.fy; }
       rooms.forEach(function (r, i) {
@@ -236,22 +256,23 @@
         if (l && l.name && !/^Stairs/.test(r.n)) { r.n = l.name; named++; } else if (/^Room /.test(r.n)) r.n = 'Room ' + (++k);
         if (sc) {
           r.fx = sc.fx; r.fy = sc.fy; r.ft = (sc.fx + sc.fy) / 2; r.d = [(r.b[2] - r.b[0]) / sc.fx, (r.b[3] - r.b[1]) / sc.fy]; r.est = true; r.print = '';
-          if (l && l.dim && l.print) { r.print = l.print; sized++; }
+          if (l && l.dim && l.print && !l.reject) { r.print = l.print; sized++; }
         }
       });
       renderRooms(); clearSel();
       note.textContent = base.replace(/^(Found|We found) \d+ (enclosed )?rooms?/, function (m) { return m; }) + (named ? ' Read ' + named + ' room name' + (named > 1 ? 's' : '') + (sized ? ' and ' + sized + ' printed size' + (sized > 1 ? 's' : '') : '') + (sc ? ' from the text on your plan, and used them to set the scale.' : ' from the text on your plan.') : ' No room names were printed on this drawing, so rooms are numbered.');
+      });
     }).catch(function () { if (fig === mine) note.textContent = base; });
   }
   function renderRooms() {
-    $('#m2RL').hidden = !rooms.length;
+    $('#m2RL').hidden = !rooms.length; if (!rooms.length) { var e0 = $('#m2Edit'); if (e0) e0.hidden = true; }
     $('#m2ToBuilder').hidden = !rooms.length;
     $('#m2Rooms').innerHTML = rooms.map(function (r, i) { var z = r.auto ? sizeTxt(r) : ''; return '<button type="button" data-i="' + i + '">' + esc(r.n) + (z ? '<small>' + z + '</small>' : '') + '</button>'; }).join('');
     fx(function () { G.from('#m2Rooms button', { y: 10, opacity: 0, duration: 0.45, stagger: 0.025, ease: 'power3.out', delay: 0.5 }); });
   }
   $('#m2Rooms').addEventListener('mouseover', function (e) { var b = e.target.closest('button'); $$('.rm', svg).forEach(function (g) { g.classList.toggle('peek', !!b && g.dataset.i === b.dataset.i); }); });
   $('#m2Rooms').addEventListener('mouseleave', function () { $$('.rm', svg).forEach(function (g) { g.classList.remove('peek'); }); });
-  $('#m2Rooms').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { var rr = rooms[+b.dataset.i], r = R(rr); select(r.x0, r.y0, r.x1, r.y1, rr); } });
+  $('#m2Rooms').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { var rr = rooms[+b.dataset.i], r = R(rr); select(r.x0, r.y0, r.x1, r.y1, rr); showEdit(rr); } });
   $('#m2File').addEventListener('change', function () {
     var f = this.files[0]; if (!f) return;
     if (objUrl) URL.revokeObjectURL(objUrl);
@@ -267,6 +288,45 @@
   });
   $('#m2Reset').onclick = function () { load(STD); };
   $('#m2DetBtn').onclick = function () { var on = svg.classList.toggle('show-dets'); this.textContent = on ? 'Hide detected parts' : 'Show what we detected'; };
+
+  /* ---------- fix what was read: rename, resize, set the scale, remove a room, add a missed one ---------- */
+  var editing = null, ed = $('#m2Edit'), eMsg = $('#m2EMsg');
+  function showEdit(r) {
+    editing = r && r.auto ? r : null; ed.hidden = !editing; if (!editing) return;
+    $('#m2EName').value = r.n; $('#m2ESize').value = r.print ? r.print.replace(/ × /, ' x ') : (r.d && r.ft ? fmt(r.d[0]).replace('-', '') + ' x ' + fmt(r.d[1]).replace('-', '') : '');
+    eMsg.textContent = r.d && r.ft && !r.print ? 'This size is an estimate from the drawing. Type the real size to correct it.' : '';
+  }
+  $('#m2EName').addEventListener('input', function () { if (editing) { editing.n = this.value.trim() || 'Room'; renderRooms(); } });
+  function readSize() {
+    var p = window.UBCPlanOCR && window.UBCPlanOCR.parseDim($('#m2ESize').value.replace(/\s+by\s+/i, ' x '));
+    if (!p) { eMsg.textContent = 'Type the size as width x depth, for example 12 x 14 or 12\'6 x 14\'.'; return null; }
+    return p;
+  }
+  $('#m2ESize').addEventListener('change', function () {
+    if (!editing) return; var p = readSize(); if (!p) return;
+    editing.d = p.d; editing.print = p.print; editing.ft = editing.ft || (fig.pxFtX || 1); editing.est = false; editing.user = true;
+    eMsg.textContent = 'Size saved. Use it as the scale if you trust it, and every other room is resized to match.'; renderRooms();
+  });
+  $('#m2EScale').onclick = function () {
+    if (!editing) return; var p = readSize(); if (!p) return;
+    var b = R(editing), fx0 = (b.x1 - b.x0) / p.d[0], fy0 = (b.y1 - b.y0) / p.d[1];
+    fig.pxFtX = fx0; fig.pxFtY = fy0;
+    rooms.forEach(function (r) { if (!r.auto) return; r.fx = fx0; r.fy = fy0; r.ft = (fx0 + fy0) / 2; r.est = true; if (!r.user) { r.print = ''; r.d = [(r.b[2] - r.b[0]) / fx0, (r.b[3] - r.b[1]) / fy0]; } });
+    editing.d = p.d; editing.print = p.print; editing.est = false; editing.user = true;
+    eMsg.textContent = 'Scale set from this room. Other rooms now show sizes worked out from it.'; renderRooms(); showEdit(editing);
+  };
+  $('#m2EDel').onclick = function () {
+    if (!editing) return; var i = rooms.indexOf(editing); if (i < 0) return;
+    rooms.splice(i, 1); editing = null; ed.hidden = true; clearSel(); drawRoomMarks(); renderRooms();
+    note.textContent = 'Room removed. ' + rooms.length + ' left.';
+  };
+  ed.addEventListener('submit', function (e) { e.preventDefault(); });
+  $('#m2AddRoom').onclick = function () {
+    if (!sel) return; var f0 = fig.pxFtX, f1 = fig.pxFtY, k = rooms.filter(function (r) { return /^Room \d+$/.test(r.n); }).length + 1;
+    var r = { n: 'Room ' + k, b: [Math.round(sel.x0), Math.round(sel.y0), Math.round(sel.x1), Math.round(sel.y1)], auto: true, ft: f0 || 0, fx: f0 || 0, fy: f1 || 0, est: !!f0, d: f0 ? [(sel.x1 - sel.x0) / f0, (sel.y1 - sel.y0) / f1] : null };
+    rooms.push(r); fig.rooms = rooms; clearSel(); drawRoomMarks(); renderRooms(); showEdit(r);
+    note.textContent = 'Added. Give it a name and a size on the right.';
+  };
 
   /* ---------- drag to select ---------- */
   function stageXY(e) { var b = stage.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
@@ -287,8 +347,8 @@
   stage.addEventListener('pointerup', function (e) {
     if (!drag) return; var d = drag; drag = null;
     var a = toPlan(Math.min(e.clientX, d.cx), Math.min(e.clientY, d.cy)), z = toPlan(Math.max(e.clientX, d.cx), Math.max(e.clientY, d.cy));
-    if (!d.moved) { var hit = roomAt(a.x, a.y); if (hit) { var r = R(hit); select(r.x0, r.y0, r.x1, r.y1, hit); } else clearSel(); return; }
-    select(a.x, a.y, z.x, z.y);
+    if (!d.moved) { var hit = roomAt(a.x, a.y); if (hit) { var r = R(hit); select(r.x0, r.y0, r.x1, r.y1, hit); showEdit(hit); } else { clearSel(); showEdit(null); } return; }
+    select(a.x, a.y, z.x, z.y); showEdit(null);
   });
   stage.addEventListener('pointercancel', function () { drag = null; });
 
@@ -336,6 +396,7 @@
     else if (fig.pxFtX && hs.length !== 1) dim = '≈ ' + Math.round((x1 - x0) / fig.pxFtX) + "' × " + Math.round((y1 - y0) / fig.pxFtY) + "'";
     else dim = '';
     sel = { x0: x0, y0: y0, x1: x1, y1: y1, rooms: hs, label: label, dim: dim, els: elsIn(x0, y0, x1, y1) };
+    $('#m2AddRoom').hidden = !(fig !== STD && !only && hs.length === 0);
     var found = summ(sel.els);
     $$('.det', svg).forEach(function (r) { r.classList.toggle('on', sel.els.indexOf(dets[+r.dataset.i]) > -1); });
     $$('.rm', svg).forEach(function (g) { g.classList.toggle('hit', hs.indexOf(rooms[+g.dataset.i]) > -1); }); syncBox(); box.hidden = false; box.classList.remove('done'); void box.offsetWidth; box.classList.add('done');
@@ -358,7 +419,7 @@
     box.style.left = (a.x - s.left) + 'px'; box.style.top = (a.y - s.top) + 'px'; box.style.width = (z.x - a.x) + 'px'; box.style.height = (z.y - a.y) + 'px';
   }
   function clearSel() {
-    sel = null; box.hidden = true; box.classList.remove('done'); selBar.classList.remove('on'); $('#m2Quote').hidden = true;
+    sel = null; $('#m2AddRoom').hidden = true; box.hidden = true; box.classList.remove('done'); selBar.classList.remove('on'); $('#m2Quote').hidden = true;
     $$('.rm', svg).forEach(function (g) { g.classList.remove('hit'); });
     $$('.det', svg).forEach(function (g) { g.classList.remove('on'); });
     $$('#m2Chips button').forEach(function (c) { c.disabled = true; });
@@ -507,6 +568,7 @@
     if (res.error) { note.textContent = res.error; return; }
     window.UBCProject.goPlan();
     window.UBCProject.flash = (assumed ? 'We could not find the scale, so we assumed the building is about 40 ft wide. Set the real room sizes in the builder. ' : '') + (res.skipped ? res.skipped + ' small or overlapping space' + (res.skipped > 1 ? 's were' : ' was') + ' left out. ' : '') + 'L-shaped rooms are simplified to rectangles.';
+    var bt = document.querySelector('#showroom [data-srt="showroomHost"]'); if (bt) bt.click();
     location.hash = '#showroom';
     setTimeout(function () { var m = document.getElementById('bmMsg'); if (m) m.textContent = window.UBCProject.flash; }, 400);
   }
