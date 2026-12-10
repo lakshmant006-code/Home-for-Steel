@@ -10,7 +10,6 @@ function go(){d.classList.remove('gxp')}setTimeout(go,3000);addEventListener('lo
 </script>
 <style>.gxp nav,.gxp .hero h1,.gxp h2.lead,.gxp .hf-3d-head h2{visibility:hidden}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>if(!/^#(shop|showroom|modify|bring|contact|tour)/.test(location.hash))document.documentElement.classList.add("home-dark")</script>
 <title>Home Plans for Steel Redesign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -952,10 +951,10 @@ img,svg,canvas,video{-webkit-user-drag:none;user-drag:none}
 <body>
 <nav id="siteNav">
   <a class="nlogo" href="#top" aria-label="Home Plans for Steel, home"><img src="assets/brand/ubc-mark.webp" alt="UBC"></a>
-  <div class="nl" id="nl" role="navigation" aria-label="Main"><span class="nind" aria-hidden="true"></span><a href="#top" data-k="home">Home</a><a href="#shop" data-k="shop">Shop BIM Models</a><a href="#showroom" data-k="showroom"><span class="sl">S</span><span class="sl">h</span><span class="sl">o</span><span class="sl">w</span><span class="sl">r</span><span class="sl">o</span><span class="sl">o</span><span class="sl">m</span></a><a href="#bring" data-k="bring">Upload yours</a><a href="#modify" data-k="modify">Modify a plan</a><a href="#about" data-k="about">About Us</a><a href="#contact" data-k="contact">Contact Us</a><button type="button" class="nacct" id="acctBtn" data-k="acct" aria-haspopup="dialog">My account</button></div>
+  <div class="nl" id="nl" role="navigation" aria-label="Main"><span class="nind" aria-hidden="true"></span><a href="#top" data-k="home">Home</a><a href="#shop" data-k="shop">Shop BIM Models</a><a href="#showroom" data-k="showroom"><span class="sl">S</span><span class="sl">h</span><span class="sl">o</span><span class="sl">w</span><span class="sl">r</span><span class="sl">o</span><span class="sl">o</span><span class="sl">m</span></a><a href="#modify" data-k="modify">Modify a plan</a><a href="#about" data-k="about">About Us</a><a href="#contact" data-k="contact">Contact Us</a><button type="button" class="nacct" id="acctBtn" data-k="acct" aria-haspopup="dialog">My account</button></div>
   <div class="nr"><a class="npill" href="mailto:marketing@homeplansforsteel.com?subject=Custom%20plan%20request">Request a custom plan</a></div>
   <button class="nmenu" id="nmenu" type="button" aria-label="Menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg></button>
-  <div class="npanel" id="npanel"><a href="#top">Home</a><a href="#shop">Shop BIM Models</a><a href="#showroom">Showroom</a><a href="#bring">Upload yours</a><a href="#modify">Modify a plan</a><a href="#about">About Us</a><a href="#contact">Contact Us</a><button type="button" class="nacct" data-open-account>My account</button><a class="npanel-cta" href="mailto:marketing@homeplansforsteel.com?subject=Custom%20plan%20request">Request a custom plan</a></div>
+  <div class="npanel" id="npanel"><a href="#top">Home</a><a href="#shop">Shop BIM Models</a><a href="#showroom">Showroom</a><a href="#modify">Modify a plan</a><a href="#about">About Us</a><a href="#contact">Contact Us</a><button type="button" class="nacct" data-open-account>My account</button><a class="npanel-cta" href="mailto:marketing@homeplansforsteel.com?subject=Custom%20plan%20request">Request a custom plan</a></div>
 </nav>
 <div class="acct" id="acct" role="dialog" aria-modal="true" aria-labelledby="acctT" hidden>
   <div class="acct-card"><button type="button" class="acct-x" id="acctX" aria-label="Close">&times;</button>
@@ -968,8 +967,13 @@ img,svg,canvas,video{-webkit-user-drag:none;user-drag:none}
 <header class="hero" id="top">
   <div class="htop"><h1>Your trusted source for ready-to-construct steel-framed home plans.</h1>
     <p class="hsub"><b>Tiny homes and ADUs</b>, up to 1,000 sq ft. For bigger homes, <a href="#shop">shop ready plans</a> or <a href="#showroom">build in the Showroom</a>.</p>
-    <div class="hcta"><a class="hw" href="mailto:marketing@homeplansforsteel.com?subject=Custom%20plan%20request">Request a custom plan</a><a class="ho" href="#contact">Contact Us</a></div></div>
+    <div class="hcta"><a class="hb" href="mailto:marketing@homeplansforsteel.com?subject=Custom%20plan%20request">Request a custom plan</a><a class="ho" href="#contact">Contact Us</a></div></div>
   <div class="bm" id="roomBuilder" aria-label="Build your own plan from rooms"></div>
+  <div class="hv" id="homeFrame">
+    <img class="hv-bg" src="assets/hero/frame-bg.jpg" alt="" aria-hidden="true">
+    <div class="hv-card"><video class="hv-v" id="homeVid" src="assets/modifyplan.mp4" poster="assets/modifyplan-poster.webp" autoplay muted loop playsinline preload="metadata" aria-label="Marking a change on a floor plan and watching it redraw"></video></div>
+  </div>
+  <script>(function(){var v=document.getElementById('homeVid');if(!v)return;var rm=matchMedia('(prefers-reduced-motion: reduce)').matches;if(rm){v.removeAttribute('autoplay');v.pause();return}if('IntersectionObserver'in window)new IntersectionObserver(function(e){if(e[0].isIntersecting){var p=v.play();if(p&&p.catch)p.catch(function(){})}else v.pause()},{threshold:.15}).observe(v)})();</script>
 </header>
 
 
@@ -983,26 +987,14 @@ img,svg,canvas,video{-webkit-user-drag:none;user-drag:none}
   <div class="tr-stage" tabindex="0" role="group" aria-label="Card trail. Use the arrow keys or drag to turn it."><figure class="tr-c" data-name="ADU"><img src="assets/types/adu.webp" alt="ADU" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Courtyard house plan"><img src="assets/plans/courtyard-house.webp" alt="Courtyard house plan" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Single-family home"><img src="assets/types/single.webp" alt="Single-family home" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Steel frame on site"><img src="assets/frames/03-steel-skeleton.jpg" alt="Steel frame on site" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Townhomes"><img src="assets/types/townhomes.webp" alt="Townhomes" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Duplex plan"><img src="assets/plans/duplex-pair.webp" alt="Duplex plan" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Finished interior"><img src="assets/frames/07-kitchen.jpg" alt="Finished interior" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Tiny home pod"><img src="assets/types/pod.webp" alt="Tiny home pod" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Steel framing model"><img src="assets/plans/p1.webp" alt="Steel framing model" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Garage"><img src="assets/types/garage.webp" alt="Garage" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Townhouse row plan"><img src="assets/plans/townhouse-row.webp" alt="Townhouse row plan" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Ranch 2520 plan"><img src="assets/plans/ranch-2520.webp" alt="Ranch 2520 plan" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Bakery and cafe plan"><img src="assets/plans/bakery-cafe.webp" alt="Bakery and cafe plan" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Studio office plan"><img src="assets/plans/studio-office.webp" alt="Studio office plan" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Plan 04"><img src="assets/plans/p4.webp" alt="Plan 04" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Plan 05"><img src="assets/plans/p5.webp" alt="Plan 05" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Plan 02"><img src="assets/plans/p2.jpg" alt="Plan 02" loading="lazy" draggable="false"></figure><p class="tr-meta"><span class="tr-name"></span><span class="tr-num"></span></p></div>
 </section>
 
-<section class="clear wrap sheet" id="clear">
-  <div class="sh-head"><div class="ctr"></div><div class="mid"><span class="tag"><b>OPEN</b>Straight from us to you</span><h2 class="reveal">No contractors in between.</h2><p>Just the plan, the price and the files.</p></div><div class="ctr b"></div></div>
-  <div class="sh-feats">
-    <div class="ft reveal"><svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="#1e2228" stroke-width="1.2" stroke-linecap="round"><path d="M10 6v28M15 14v20M20 22v12M25 28v6M29 31v3M33 33v1"/><path d="M10 4l1.2 1.2L10 6.4 8.8 5.2z" fill="#1e2228"/></svg><p>Find the closest ready plan by size, bedrooms, or a photo of your sketch.</p></div>
-    <div class="ft reveal"><svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="#1e2228" stroke-width="1.2"><circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="9"/><circle cx="20" cy="20" r="4"/><path d="M20 18.4l1.6 1.6-1.6 1.6-1.6-1.6z" fill="#1e2228"/></svg><p>See the full price and what it covers before you speak to anyone.</p></div>
-    <div class="ft reveal"><svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="#1e2228" stroke-width="1.2" stroke-linecap="round"><path d="M6 20h28"/><path d="M6 18l1.4 2L6 22l-1.4-2z" fill="#1e2228"/><path d="M33 18.4l1.6 1.6-1.6 1.6-1.6-1.6z"/><path d="M10 26v6M14 28v4M18 26v6M22 28v4M26 26v6M30 28v4"/></svg><p>Receive framing, shop drawings and machine files produced in-house.</p></div>
+<section class="build wrap" id="build" aria-label="How a home gets built">
+  <div class="bd-top">
+    <div class="bd-head"><h2>How a home gets built.</h2><p class="bd-sub">From the empty lot to the finished house, in eight steps. Steel framing changes how the middle steps go.</p></div>
+    <div class="bd-ctl"><button type="button" id="bdPrev" aria-label="Previous cards"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="bdNext" aria-label="Next cards"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
   </div>
-  <div class="cl-grid">
-    <div class="cl-card reveal"><span class="fig">FIG. 01</span><h3>Where the price goes</h3><p class="mut" style="font-family:var(--m);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase">Live price decomposition, per plan</p>
-      <div class="pb" id="pbBars"></div></div>
-    <div class="cl-card reveal"><span class="fig">FIG. 02</span><h3>What you get, and who makes it</h3>
-      <ul class="files"><li><b>Floor plan + elevations</b><span>UBC architectural team</span></li><li><b>Steel framing model (BIM)</b><span>UBC BIM modellers</span></li><li><b>Shop drawings + cut list</b><span>UBC detailers</span></li><li><b>Machine files</b><span>UBC, per your machine</span></li></ul></div>
-  </div>
+  <div class="bd-row" id="bdRow" tabindex="0" role="group" aria-label="Eight steps of building a home"><article class="bd-c"><span class="bd-n">01</span><svg viewBox="0 0 200 140" role="img" aria-label="Start with the land"><path d="M26 112 38 28 172 22 178 108Z"/><path class="dash" d="M50 98 54 44 158 40 162 94Z"/><path d="M82 84V58h54v26Z"/><path d="M82 58l27-14 27 14"/><circle cx="168" cy="124" r="8"/><path d="M168 130v-12m-3 4 3-4 3 4"/></svg><div><h3>Start with the land</h3><p>Lot size, setbacks, slope, soil and utilities decide where a house can go and how big it can be. Check them before you fall for a plan.</p></div></article><article class="bd-c"><span class="bd-n">02</span><svg viewBox="0 0 200 140" role="img" aria-label="Choose a plan"><path d="M36 24h128v92H36Z"/><path d="M36 70h70M106 24v92M106 82h58"/><path d="M76 70a12 12 0 0 1-12-12"/><path d="M106 96a10 10 0 0 0 10-10"/><path d="M60 22h28v4H60zM130 114h26v4h-26z"/><path class="dash" d="M30 130h140"/></svg><div><h3>Choose a plan</h3><p>Pick a ready plan, change one, or draw your own. The floor plan and elevations show every room and how the house looks from each side.</p></div></article><article class="bd-c"><span class="bd-n">03</span><svg viewBox="0 0 200 140" role="img" aria-label="Get it engineered"><path d="M26 108 100 38l74 70Z"/><path d="M62 108V74M138 108V74M100 38v70M62 74l38 34M138 74l-38 34"/><path class="dash" d="M70 14v34M130 14v34"/><path d="m64 40 6 8 6-8M124 40l6 8 6-8"/></svg><div><h3>Get it engineered</h3><p>The structure is sized for the wind, snow and earthquake loads at your site. Your local building department reviews the drawings before a permit is issued.</p></div></article><article class="bd-c"><span class="bd-n">04</span><svg viewBox="0 0 200 140" role="img" aria-label="Model every piece"><path d="M30 26h140v6H30zM30 108h140v6H30z"/><path d="M44 32v76M62 32v76M80 32v76M138 32v76M156 32v76"/><path d="M96 32v18h28V32M96 108V84h28v24M96 50v34M124 50v34"/><path class="dash" d="M22 18h156v104H22Z"/></svg><div><h3>Model every piece</h3><p>A steel framing model places every stud, track and opening before anything is cut, so problems show up on screen instead of on site.</p></div></article><article class="bd-c"><span class="bd-n">05</span><svg viewBox="0 0 200 140" role="img" aria-label="Draw it for the shop"><path d="M24 58h152v24H24Z"/><circle cx="52" cy="70" r="2.5"/><circle cx="100" cy="70" r="2.5"/><circle cx="148" cy="70" r="2.5"/><path d="M24 104h152M24 98v12M176 98v12"/><text x="100" y="124" text-anchor="middle">8'-0"</text><path class="dash" d="M24 40h40"/><text x="24" y="34">A-14</text></svg><div><h3>Draw it for the shop</h3><p>Shop drawings and a cut list label each piece with its length and where it goes. Machine files are made for the machine that forms it.</p></div></article><article class="bd-c"><span class="bd-n">06</span><svg viewBox="0 0 200 140" role="img" aria-label="Make the frame"><path d="M128 34H78v72h50M128 34v10M128 106V96"/><circle class="dash" cx="38" cy="70" r="22"/><circle cx="38" cy="70" r="10"/><path class="dash" d="M150 70h30"/><path d="m174 64 6 6-6 6"/></svg><div><h3>Make the frame</h3><p>Light-gauge steel is rolled and cut to length, then built into wall panels. Parts come straight, labelled and ready to assemble.</p></div></article><article class="bd-c"><span class="bd-n">07</span><svg viewBox="0 0 200 140" role="img" aria-label="Raise it on site"><path d="M16 112h168M16 120h168"/><path d="M44 112V62M156 112V62M44 62h112"/><path d="M34 62l66-36 66 36"/><path d="M76 112V62M124 112V62"/><path class="dash" d="M100 6v20"/><path d="m94 18 6 8 6-8"/></svg><div><h3>Raise it on site</h3><p>Panels are lifted onto the foundation and fastened together. Steel does not warp, rot or feed termites, so the frame stays straight.</p></div></article><article class="bd-c"><span class="bd-n">08</span><svg viewBox="0 0 200 140" role="img" aria-label="Close it in and finish"><path d="M46 24v92M64 24v92M136 24v92M154 24v92"/><path d="M92 24h16v92H92z"/><path class="dash" d="m66 34 18 14M66 58l18 14M66 82l18 14M116 34l18 14M116 58l18 14M116 82l18 14"/><path d="M30 124h140"/></svg><div><h3>Close it in and finish</h3><p>Sheathing, roof, insulation, wiring, plumbing and finishes follow, with inspections along the way. Insulation outside the studs stops steel from leaking heat.</p></div></article></div>
 </section>
-
-
-<section class="story wrap sheet" id="story">
-  <div class="sh-bar"><span>00 ◇ HOW IT WORKS</span><span>SHEET A-01</span></div>
-  <div class="sg"><div class="sg-l"><article class="st on" data-i="0"><span class="num">01</span><h3>Just look for plans</h3><p>Search ready, engineered plans by size, bedrooms or a photo of your sketch. Every price is shown.</p><a class="stgo" href="#shop">Browse plans &rarr;</a></article><article class="st" data-i="1"><span class="num">02</span><h3>Modify your plan</h3><p>Pick a plan and mark what you want different. We redraw it and price the change.</p><a class="stgo" href="#modify">Change a plan &rarr;</a></article><article class="st" data-i="2"><span class="num">03</span><h3>Upload your plan</h3><p>Bring a sketch or architect drawing. We read it and engineer the production files.</p><a class="stgo" href="#bring">Upload yours &rarr;</a></article></div><div class="sg-r"><div class="card" id="sCard"><span class="fig">FIG. 04</span><video class="fg on" data-i="0" data-src="assets/shop.mp4" poster="assets/shop-poster.webp" muted loop playsinline preload="none" aria-label="Browsing and filtering plans in the shop"></video><video class="fg" data-i="1" data-src="assets/modifyplan.mp4" poster="assets/modifyplan-poster.webp" muted loop playsinline preload="none" aria-label="Marking up a plan and watching it redraw"></video><video class="fg" data-i="2" data-src="assets/upload.mp4" poster="assets/upload-poster.webp" muted loop playsinline preload="none" aria-label="Uploading a plan"></video><div class="cdots"><i class="on"></i><i></i><i></i></div></div></div></div>
-</section>
+<script>(function(){var r=document.getElementById('bdRow'),p=document.getElementById('bdPrev'),n=document.getElementById('bdNext');if(!r)return;function step(){var c=r.querySelector('.bd-c');return c?c.getBoundingClientRect().width+16:300}function sync(){p.disabled=r.scrollLeft<4;n.disabled=r.scrollLeft+r.clientWidth>=r.scrollWidth-4}p.addEventListener('click',function(){r.scrollBy({left:-step()})});n.addEventListener('click',function(){r.scrollBy({left:step()})});r.addEventListener('scroll',sync,{passive:true});r.addEventListener('keydown',function(e){if(e.key==='ArrowRight'){e.preventDefault();r.scrollBy({left:step()})}else if(e.key==='ArrowLeft'){e.preventDefault();r.scrollBy({left:-step()})}});addEventListener('resize',sync);addEventListener('load',sync);if('ResizeObserver'in window)new ResizeObserver(sync).observe(r);sync()})();</script>
 
 
 
@@ -1013,16 +1005,7 @@ img,svg,canvas,video{-webkit-user-drag:none;user-drag:none}
 
 
 
-<section class="about wrap" id="about">
-  <h2>Plans made in one place.</h2>
-  <p class="about-lead">UBC Technology Services produces every plan in-house: the architecture, the steel framing model, the shop drawings and the machine files. One team, one price, no contractor and no reseller in between.</p>
-  <div class="about-grid">
-    <div><h3>Architectural team</h3><p>Floor plans and elevations, drawn and checked by the people who answer your questions.</p></div>
-    <div><h3>BIM modellers</h3><p>A steel framing model for every plan, so every stud, track and opening is accounted for before anything is cut.</p></div>
-    <div><h3>Detailers</h3><p>Shop drawings and cut lists, plus machine files made for the machine you actually run.</p></div>
-  </div>
-  <p class="about-addr">UBC Technology Services Inc &middot; 885 Gold Hill Rd #3083, Fort Mill, SC 29708</p>
-</section>
+
 </div>
 <div id="shopPage" hidden><section class="shop wrap sheet" id="shop">
   <div class="sh-bar"><span>01 ◇ SHOP READY PLANS</span><span>SHEET A-02</span></div>
@@ -1054,18 +1037,38 @@ img,svg,canvas,video{-webkit-user-drag:none;user-drag:none}
   <div id="roomBlocks"><iframe title="Room blocks: snap-together 3D rooms" data-src="plan-house/blocks.html"></iframe></div>
   <script>(function(){var s=document.getElementById('showroom'),b=s.querySelectorAll('[data-srt]');[].forEach.call(b,function(x){x.addEventListener('click',function(){[].forEach.call(b,function(y){var on=y===x;y.setAttribute('aria-pressed',on);s.classList.toggle('srfull',x.dataset.srt==='roomBlocks');document.getElementById(y.dataset.srt).hidden=!on});var f=document.getElementById(x.dataset.srt).querySelector('iframe');if(f){if(!f.src)f.src=f.dataset.src}else dispatchEvent(new Event('resize'))})});var rb=document.querySelector('#roomBlocks iframe');function openBlocks(){if(rb&&!rb.src&&location.hash==='#showroom'&&document.getElementById('roomBlocks').hidden===false)rb.src=rb.dataset.src}addEventListener('hashchange',openBlocks);openBlocks()})();</script>
 </section></div>
-<div id="bringPage" class="vpage" hidden><section class="bring wrap sheet" id="bring">
-  <div class="sh-bar"><span>03 ◇ BRING YOUR OWN PLAN</span><span>SHEET A-04</span></div>
-  <h2 class="lead reveal">Already have a plan? We engineer it.</h2>
-  <div class="bring-grid reveal">
-    <div class="drop big" id="drop2" tabindex="0" role="button"><input type="file" id="dropIn2" accept="image/*,.pdf,.dwg,.rvt,.skp" hidden><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M8 9l4-4 4 4M4 16v4h16v-4"/></svg><div><b>Upload a plan</b><span>PDF, image, DWG, Revit or SketchUp</span></div></div>
-    <div class="cards3">
-      <article class="c3"><span class="fig">01</span><h3>Start from a plan that is already engineered.</h3><p>Search by size, bedrooms or a photo of your sketch. Every plan has a fixed, published price.</p></article>
-      <article class="c3"><span class="fig">02</span><h3>Change what you need, and see it drawn.</h3><p>Mark the plan where you want something different. Changes are scoped and priced clearly.</p></article>
-      <article class="c3"><span class="fig">03</span><h3>Receive production files, not promises.</h3><p>Framing model, shop drawings, cut list and machine files from one team.</p></article>
-    </div>
+<div id="aboutPage" class="vpage" hidden><section class="about wrap" id="about">
+  <h2>Plans made in one place.</h2>
+  <p class="about-lead">UBC Technology Services produces every plan in-house: the architecture, the steel framing model, the shop drawings and the machine files. One team, one price, no contractor and no reseller in between.</p>
+
+  <h3 class="ab-h">Who does the work</h3>
+  <div class="about-grid">
+    <div><h3>Architectural team</h3><p>Floor plans and elevations, drawn and checked by the people who answer your questions.</p></div>
+    <div><h3>BIM modellers</h3><p>A steel framing model for every plan, so every stud, track and opening is accounted for before anything is cut.</p></div>
+    <div><h3>Detailers</h3><p>Shop drawings and cut lists, plus machine files made for the machine you actually run.</p></div>
   </div>
-  <p class="arch">Architect? <a href="#contact">Upload your plans and sell them on UBC</a> (coming soon).</p>
+
+  <h3 class="ab-h">What you receive</h3>
+  <ul class="ab-files">
+    <li><b>Floor plan and elevations</b><span>UBC architectural team</span></li>
+    <li><b>Steel framing model (BIM)</b><span>UBC BIM modellers</span></li>
+    <li><b>Shop drawings and cut list</b><span>UBC detailers</span></li>
+    <li><b>Machine files</b><span>UBC, per your machine</span></li>
+  </ul>
+
+  <h3 class="ab-h">How we work with you</h3>
+  <div class="about-grid">
+    <div><h3>Straight from us to you</h3><p>Just the plan, the price and the files. Every ready plan has a published price.</p></div>
+    <div><h3>Start from a plan or your own idea</h3><p>Shop a ready plan, change one in the Modify page, or build your own in the home page builder or the Showroom.</p></div>
+    <div><h3>A person answers</h3><p>Online accounts are on the way. Until then everything goes by email and phone, and a person replies.</p></div>
+  </div>
+
+  <h3 class="ab-h">Find us</h3>
+  <div class="ab-contact">
+    <p class="about-addr">UBC Technology Services Inc &middot; 885 Gold Hill Rd #3083, Fort Mill, SC 29708</p>
+    <p class="about-addr">Email <a href="mailto:marketing@homeplansforsteel.com">marketing@homeplansforsteel.com</a> &middot; Call <a href="tel:+12144446150">+1 (214) 444-6150</a></p>
+    <div class="ab-cta"><a class="btn" href="#contact">Contact us</a><a class="skb" href="#shop">Shop plans</a></div>
+  </div>
 </section></div>
 <div id="contactPage" class="vpage" hidden><section class="contact" id="contact" aria-labelledby="cT">
   <div class="cg-in">
@@ -1100,7 +1103,7 @@ img,svg,canvas,video{-webkit-user-drag:none;user-drag:none}
     <div class="hf-grid">
       <p><b class="hf-h">Visit</b>UBC Technology Services Inc<br>885 Gold Hill Rd #3083<br>Fort Mill, SC 29708</p>
       <p><b class="hf-h">Talk to us</b><a href="tel:+12144446150">+1 (214) 444-6150</a><br><a href="mailto:marketing@homeplansforsteel.com">marketing@homeplansforsteel.com</a></p>
-      <p class="hf-l"><b class="hf-h">Explore</b><a href="#top">Home</a> · <a href="#shop">Shop plans</a> · <a href="#showroom">Showroom</a> · <a href="#modify">Modify a plan</a><br><a href="#bring">Upload yours</a> · <a href="#clear">Pricing</a> · <a href="#story">How it works</a></p>
+      <p class="hf-l"><b class="hf-h">Explore</b><a href="#top">Home</a> · <a href="#shop">Shop plans</a> · <a href="#showroom">Showroom</a> · <a href="#modify">Modify a plan</a> · <a href="#about">About Us</a><br><a href="#build">How it works</a></p>
     </div>
     <div class="hf-copy">© UBC. All rights reserved. Design preview: the form does not send anything.</div>
   </div>
@@ -1169,7 +1172,6 @@ document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
     ['dragenter','dragover'].forEach(function(ev){d.addEventListener(ev,function(e){e.preventDefault();d.classList.add('over')})});['dragleave','drop'].forEach(function(ev){d.addEventListener(ev,function(e){e.preventDefault();d.classList.remove('over')})});
     d.addEventListener('drop',function(e){var f=e.dataTransfer.files[0];if(f)fn(f,d)});inp.addEventListener('change',function(){if(inp.files[0])fn(inp.files[0],d)})}
   wireDrop($('#drop'),$('#dropIn'),runSearch);
-  wireDrop($('#drop2'),$('#dropIn2'),function(f,d){d.classList.add('busy');setTimeout(function(){d.classList.remove('busy');d.querySelector('b').textContent='Received "'+f.name+'". We will quote it.';var m=$('#m');if(m&&!/uploaded/i.test(m.value))m.value=(m.value?m.value+'\n':'')+'I uploaded my own plan ('+f.name+') on your site. Please quote it.';setTimeout(function(){location.hash='#contact'},900)},1500)});
 })();
 
 
@@ -1246,8 +1248,8 @@ document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
 
 
 /* ---------- separate views in one page: home, shop plans, modify a plan, upload your plan ---------- */
-(function(){var home=document.getElementById('home'),V={'#shop':document.getElementById('shopPage'),'#modify':document.getElementById('modifyPage'),'#bring':document.getElementById('bringPage'),'#showroom':document.getElementById('showroomPage'),'#contact':document.getElementById('contactPage')},T={'#shop':'Shop plans','#modify':'Modify a plan','#bring':'Upload your plan','#showroom':'Showroom','#contact':'Contact us'};if(!home)return;
-  function route(){var hs=location.hash,pg=V[hs];home.hidden=!!pg;document.documentElement.classList.toggle('home-dark',!pg&&!/^#tour/.test(hs));Object.keys(V).forEach(function(k){V[k].hidden=(V[k]!==pg)});document.title=pg?T[hs]:'Home Plans for Steel';
+(function(){var home=document.getElementById('home'),V={'#shop':document.getElementById('shopPage'),'#modify':document.getElementById('modifyPage'),'#about':document.getElementById('aboutPage'),'#showroom':document.getElementById('showroomPage'),'#contact':document.getElementById('contactPage')},T={'#shop':'Shop plans','#modify':'Modify a plan','#about':'About us','#showroom':'Showroom','#contact':'Contact us'};if(!home)return;
+  function route(){var hs=location.hash,pg=V[hs];home.hidden=!!pg;Object.keys(V).forEach(function(k){V[k].hidden=(V[k]!==pg)});document.title=pg?T[hs]:'Home Plans for Steel';
     var top0=function(){scrollTo({top:0,left:0,behavior:'instant'})}; /* instant, never smooth: the page height changes while pages swap and a smooth scroll gets thrown off (it used to end up halfway down or in the footer) */
     if(pg){top0();return}
     dispatchEvent(new Event('resize'));
@@ -1453,7 +1455,8 @@ new IntersectionObserver(function(es){vis=es[0].isIntersecting;if(vis){start();i
 <link rel="stylesheet" href="builder.css">
 <link rel="stylesheet" href="tour.css">
 <link rel="stylesheet" href="trail.css">
-<link rel="stylesheet" href="home-dark.css">
+<link rel="stylesheet" href="home-hero.css">
+<link rel="stylesheet" href="build.css">
 <link rel="stylesheet" href="nav.css">
 <link rel="stylesheet" href="contact.css">
 <script src="animations.js"></script>

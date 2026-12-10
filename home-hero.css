@@ -1,0 +1,33 @@
+/* Home hero: white and off-white page, headline and two buttons, then one wide frame:
+   a blurred picture fills it and a video plays on top. The builder lives in the Showroom now. */
+html body #home .hero{
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(26px,4vw,44px);
+  height:auto;min-height:0;padding:calc(64px + clamp(36px,6vh,72px)) var(--g,clamp(16px,4vw,56px)) clamp(40px,6vw,80px);
+  background:#fbfcfd;background-image:none;text-align:center}
+html body #home .hero>.bm{display:none}
+html body #home .hero .htop{position:relative;width:auto;height:auto;margin:0 auto;padding:0;overflow:visible;clip:auto;white-space:normal;text-align:center;display:grid;justify-items:center;gap:clamp(14px,2vw,20px);cursor:auto}
+html body #home .hero h1{margin:0;max-width:100%;text-align:center;color:var(--ink,#0B2233);text-shadow:none;font:600 clamp(2.1rem,3.9vw,3.6rem)/1.06 var(--font-display,'Inter Tight',Inter,sans-serif)!important;letter-spacing:-.04em!important;text-wrap:balance}
+html body #home .hero h1 .gx-w{white-space:nowrap}
+html body #home .hero .hsub{margin:0;max-width:36ch;font:400 clamp(.95rem,1.3vw,1.1rem)/1.5 var(--font-text,Inter,sans-serif)!important;color:var(--ink-2,#46515C)!important;text-shadow:none!important;text-align:center!important}
+html body #home .hero .hsub b{color:var(--ink,#0B2233);font-weight:600}
+html body #home .hero .hsub a{color:var(--ink,#0B2233);font-weight:600;text-decoration:none;border-bottom:1px solid rgba(11,34,51,.35)}
+html body #home .hero .hsub a:hover{border-bottom-color:var(--ink,#0B2233)}
+html body #home .hero .hcta{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:4px}
+html body #home .hero .hcta a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:0;font:500 .9375rem/1 var(--font-text,Inter,sans-serif);text-decoration:none;text-shadow:none;transition:background .2s,color .2s,border-color .2s}
+html body #home .hero .hcta .hb{background:#0B0C0E;color:#fff;border:1px solid #0B0C0E}
+html body #home .hero .hcta .hb:hover{background:#26282c}
+html body #home .hero .hcta .ho{background:transparent;color:#0B0C0E;border:1px solid #0B0C0E}
+html body #home .hero .hcta .ho:hover{box-shadow:inset 0 0 0 1px #0B0C0E}
+
+/* the frame: blurred picture behind, video in front */
+.hv{border-radius:8px;position:relative;width:100%;max-width:1240px;aspect-ratio:16/9;max-height:720px;overflow:hidden;background:#150507;isolation:isolate}
+.hv-bg{position:absolute;inset:-8%;width:116%;height:116%;max-width:none;object-fit:cover;filter:blur(26px) saturate(1.08);z-index:0;pointer-events:none}
+.hv:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:rgba(10,4,6,.18)}
+.hv-card{border-radius:8px;overflow:hidden;position:absolute;z-index:2;left:50%;top:50%;width:78%;aspect-ratio:2598/1080;transform:translate(-50%,-50%);background:#fff;box-shadow:0 40px 90px -30px rgba(0,0,0,.65),0 6px 18px rgba(0,0,0,.25);outline:1px solid rgba(255,255,255,.35)}
+.hv-v{display:block;width:100%;height:100%;object-fit:cover;background:#fff}
+@media(max-width:700px){
+  html body #home .hero{padding-top:calc(64px + 32px)}
+  html body #home .hero .hcta{width:100%}
+  html body #home .hero .hcta a{flex:1 1 150px}
+  .hv{aspect-ratio:1/1}.hv-card{width:92%}
+}
