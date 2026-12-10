@@ -31,12 +31,12 @@
     active = next; if (active) active.classList.add('is-on');
     if (!hovered) place(active, true);
   }
-  var SPY = [['top', 'home'], ['about', 'about']];
+  var SPY = [['top', 'home']];
   function spy() {
-    var shop = document.getElementById('shopPage'), mod = document.getElementById('modifyPage'), bring = document.getElementById('bringPage'), home = document.getElementById('home');
+    var shop = document.getElementById('shopPage'), mod = document.getElementById('modifyPage'), home = document.getElementById('home');
     if (shop && !shop.hidden) return setActive('shop');
     if (mod && !mod.hidden) return setActive('modify');
-    if (bring && !bring.hidden) return setActive('bring');
+    var ab = document.getElementById('aboutPage'); if (ab && !ab.hidden) return setActive('about');
     var sr = document.getElementById('showroomPage'); if (sr && !sr.hidden) return setActive('showroom');
     var cp = document.getElementById('contactPage'); if (cp && !cp.hidden) return setActive('contact');
     if (home && home.hidden) return setActive(null);
