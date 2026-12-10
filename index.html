@@ -10,6 +10,7 @@ function go(){d.classList.remove('gxp')}setTimeout(go,3000);addEventListener('lo
 </script>
 <style>.gxp nav,.gxp .hero h1,.gxp h2.lead,.gxp .hf-3d-head h2{visibility:hidden}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if(!/^#(shop|showroom|modify|bring|contact|tour)/.test(location.hash))document.documentElement.classList.add("home-dark")</script>
 <title>Home Plans for Steel Redesign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -964,8 +965,10 @@ img,svg,canvas,video{-webkit-user-drag:none;user-drag:none}
   </div>
 </div>
 <div id="home">
-<header class="hero intro" id="top">
-  <div class="htop"><h1>Your trusted source for ready-to-construct steel-framed home plans.</h1></div>
+<header class="hero" id="top">
+  <div class="htop"><h1>Your trusted source for ready-to-construct steel-framed home plans.</h1>
+    <p class="hsub"><b>Tiny homes and ADUs</b>, up to 1,000 sq ft. For bigger homes, <a href="#shop">shop ready plans</a> or <a href="#showroom">build in the Showroom</a>.</p>
+    <div class="hcta"><a class="hw" href="mailto:marketing@homeplansforsteel.com?subject=Custom%20plan%20request">Request a custom plan</a><a class="ho" href="#contact">Contact Us</a></div></div>
   <div class="bm" id="roomBuilder" aria-label="Build your own plan from rooms"></div>
 </header>
 
@@ -974,6 +977,11 @@ img,svg,canvas,video{-webkit-user-drag:none;user-drag:none}
 
 
 
+
+<section class="trail wrap" id="trail" aria-label="Plans, steel and finished homes">
+  <div class="tr-head"><h2>Plans, steel and finished homes.</h2><p class="tr-sub">Everything we make, on one path. Drag to turn it.</p></div>
+  <div class="tr-stage" tabindex="0" role="group" aria-label="Card trail. Use the arrow keys or drag to turn it."><figure class="tr-c" data-name="ADU"><img src="assets/types/adu.webp" alt="ADU" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Courtyard house plan"><img src="assets/plans/courtyard-house.webp" alt="Courtyard house plan" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Single-family home"><img src="assets/types/single.webp" alt="Single-family home" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Steel frame on site"><img src="assets/frames/03-steel-skeleton.jpg" alt="Steel frame on site" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Townhomes"><img src="assets/types/townhomes.webp" alt="Townhomes" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Duplex plan"><img src="assets/plans/duplex-pair.webp" alt="Duplex plan" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Finished interior"><img src="assets/frames/07-kitchen.jpg" alt="Finished interior" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Tiny home pod"><img src="assets/types/pod.webp" alt="Tiny home pod" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Steel framing model"><img src="assets/plans/p1.webp" alt="Steel framing model" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Garage"><img src="assets/types/garage.webp" alt="Garage" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Townhouse row plan"><img src="assets/plans/townhouse-row.webp" alt="Townhouse row plan" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Ranch 2520 plan"><img src="assets/plans/ranch-2520.webp" alt="Ranch 2520 plan" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Bakery and cafe plan"><img src="assets/plans/bakery-cafe.webp" alt="Bakery and cafe plan" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Studio office plan"><img src="assets/plans/studio-office.webp" alt="Studio office plan" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Plan 04"><img src="assets/plans/p4.webp" alt="Plan 04" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Plan 05"><img src="assets/plans/p5.webp" alt="Plan 05" loading="lazy" draggable="false"></figure><figure class="tr-c" data-name="Plan 02"><img src="assets/plans/p2.jpg" alt="Plan 02" loading="lazy" draggable="false"></figure><p class="tr-meta"><span class="tr-name"></span><span class="tr-num"></span></p></div>
+</section>
 
 <section class="clear wrap sheet" id="clear">
   <div class="sh-head"><div class="ctr"></div><div class="mid"><span class="tag"><b>OPEN</b>Straight from us to you</span><h2 class="reveal">No contractors in between.</h2><p>Just the plan, the price and the files.</p></div><div class="ctr b"></div></div>
@@ -1239,7 +1247,7 @@ document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
 
 /* ---------- separate views in one page: home, shop plans, modify a plan, upload your plan ---------- */
 (function(){var home=document.getElementById('home'),V={'#shop':document.getElementById('shopPage'),'#modify':document.getElementById('modifyPage'),'#bring':document.getElementById('bringPage'),'#showroom':document.getElementById('showroomPage'),'#contact':document.getElementById('contactPage')},T={'#shop':'Shop plans','#modify':'Modify a plan','#bring':'Upload your plan','#showroom':'Showroom','#contact':'Contact us'};if(!home)return;
-  function route(){var hs=location.hash,pg=V[hs];home.hidden=!!pg;Object.keys(V).forEach(function(k){V[k].hidden=(V[k]!==pg)});document.title=pg?T[hs]:'Home Plans for Steel';
+  function route(){var hs=location.hash,pg=V[hs];home.hidden=!!pg;document.documentElement.classList.toggle('home-dark',!pg&&!/^#tour/.test(hs));Object.keys(V).forEach(function(k){V[k].hidden=(V[k]!==pg)});document.title=pg?T[hs]:'Home Plans for Steel';
     var top0=function(){scrollTo({top:0,left:0,behavior:'instant'})}; /* instant, never smooth: the page height changes while pages swap and a smooth scroll gets thrown off (it used to end up halfway down or in the footer) */
     if(pg){top0();return}
     dispatchEvent(new Event('resize'));
@@ -1444,6 +1452,8 @@ new IntersectionObserver(function(es){vis=es[0].isIntersecting;if(vis){start();i
 <link rel="stylesheet" href="design.css">
 <link rel="stylesheet" href="builder.css">
 <link rel="stylesheet" href="tour.css">
+<link rel="stylesheet" href="trail.css">
+<link rel="stylesheet" href="home-dark.css">
 <link rel="stylesheet" href="nav.css">
 <link rel="stylesheet" href="contact.css">
 <script src="animations.js"></script>
@@ -1461,6 +1471,7 @@ window.UBC_DETECT_URL=window.UBC_DETECT_URL||"";</script>
 <script src="builder.js"></script>
 <script src="project.js"></script>
 <script src="tour.js"></script>
+<script src="trail.js"></script>
 <script src="nav.js"></script>
 <script src="contact.js"></script>
 </body>
