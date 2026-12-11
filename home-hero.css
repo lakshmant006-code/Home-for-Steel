@@ -1,7 +1,7 @@
 /* Home hero: white and off-white page, headline and two buttons, then one wide frame:
    a blurred picture fills it and a video plays on top. The builder lives in the Showroom now. */
 html body #home .hero{
-  --band:clamp(560px,45vw,640px);--cloud:clamp(300px,25vw,360px);
+  --band:clamp(640px,52vw,740px);--cloud:clamp(360px,30vw,440px);
   position:relative;isolation:isolate;
   display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(26px,4vw,44px);
   height:auto;min-height:0;padding:calc(64px + clamp(36px,6vh,72px)) var(--g,clamp(16px,4vw,56px)) clamp(40px,6vw,80px);
@@ -49,3 +49,8 @@ html body #home .hero .hcta .ho:hover{background:#e9edf0;border-color:#e9edf0}
   html body #home .hero .hcta a{flex:1 1 150px}
   .hv{aspect-ratio:1/1}.hv-card{width:92%}
 }
+
+/* three.js picture: fades in over the CSS fallback once the photo is loaded */
+html body #home .hero .hgl{position:absolute;left:0;top:0;width:100%;height:var(--band);z-index:-1;pointer-events:none;display:block;opacity:0;transition:opacity .9s ease}
+html body #home .hero.gl .hgl{opacity:1}
+html body #home .hero.gl:before{opacity:0;transition:opacity .9s ease .6s}
