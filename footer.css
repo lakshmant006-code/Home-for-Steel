@@ -83,3 +83,12 @@ footer.hf a.hf-cta:hover{background:#e9e9e9}
 footer.hf .hf-3d-head .tag,
 footer.hf .hf-3d-head .tag b{background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;padding:0!important;margin:0}
 footer.hf .hf-3d-head .tag{display:inline-flex;gap:12px;align-items:center}
+/* Footer details: four even columns, one link per line. The big mark is a soft solid fill, since an outline shows the font's overlapping contours (the "A" looked hand-drawn). */
+footer.hf .hf-grid{display:grid;grid-template-columns:1.25fr 1.25fr .8fr .8fr;gap:28px clamp(24px,4vw,56px);align-items:start;font-size:17px;line-height:1.55}
+footer.hf .hf-grid>*{margin:0;padding:0;list-style:none;min-width:0}
+footer.hf .hf-grid .hf-h,footer.hf .hf-grid li.hf-h{display:block;margin:0 0 14px}
+footer.hf .hf-grid ul li{margin:0}
+footer.hf .hf-grid p a{overflow-wrap:anywhere}
+.hf-mark span{color:rgba(255,255,255,.085);-webkit-text-stroke:0}
+@media(max-width:900px){footer.hf .hf-grid{grid-template-columns:1fr 1fr;text-align:left;justify-items:stretch}}
+@media(max-width:560px){footer.hf .hf-grid{grid-template-columns:1fr;text-align:center;justify-items:center}}
